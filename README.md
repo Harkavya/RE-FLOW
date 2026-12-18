@@ -10,7 +10,7 @@ This repository contains **patches, scripts, and documentation** — the full en
 
 ## What was broken, and what this fixes
 
-Two free builds were worked on — **v1.2.3** and **v1.2.6** — each with different internals.
+Two builds were worked on — **v1.2.3 DLX** and **v1.2.6** — each with different internals.
 
 | Problem | Build | Status | Write-up |
 |---|---|---|---|
