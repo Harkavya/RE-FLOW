@@ -144,6 +144,58 @@ For each record class — `smali/spaceware/monkey/flow/c/b.smali` (drumkit),
 
 ---
 
+## C2. Unlimited coins (v1.2.6) — automated by `unlock_all_levels.py`
+
+The coin wallet is `smali/spaceware/monkey/flow/bk.smali`: fields `a:I`
+(support-link coins) + `b:I` (Tapjoy coins), `c()I` returns their sum (the
+balance), and `a(I)Z` spends N coins and then syncs to Spaceware's dead server
+(`neo/wallet?a=spend&…`) — the source of the "network error" limbo. Because the
+*spend itself* is the dead-server call, a literal count-down-and-reset can't avoid
+it; force the balance high and make spends no-op instead.
+
+### C2a — `bk.c()I` → always 10000
+**Before:**
+```smali
+.method public c()I
+    .locals 2
+
+    iget v0, p0, Lspaceware/monkey/flow/bk;->b:I
+
+    iget v1, p0, Lspaceware/monkey/flow/bk;->a:I
+
+    add-int/2addr v0, v1
+
+    return v0
+.end method
+```
+**After:**
+```smali
+.method public c()I
+    .locals 1
+
+    const/16 v0, 0x2710
+
+    return v0
+.end method
+```
+
+### C2b — `bk.a(I)Z` → always true (no deduction, no server sync)
+Replace the entire method body with:
+```smali
+.method public a(I)Z
+    .locals 1
+
+    const/4 v0, 0x1
+
+    return v0
+.end method
+```
+Returning true at entry means the deduction and the `b()` → `neo/wallet` network
+call are never reached. HUD shows 10000, every spend succeeds, the dead server is
+never contacted.
+
+---
+
 ## D. Teleporter constructor graft (v1.2.3) — necessary but NOT sufficient
 
 `smali/spaceware/monkey/flow/g/c/ej.smali` shipped with **no constructor**. Add one

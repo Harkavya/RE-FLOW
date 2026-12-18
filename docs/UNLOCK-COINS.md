@@ -62,6 +62,36 @@ Crash** — still fail, because their level/chart classes (`spaceware.monkey.flo
 were never shipped in any free build. The lock isn't what's stopping them; the data
 simply isn't there. See [TELEPORTER.md](TELEPORTER.md).
 
+## The coin wallet itself — fixing the "5 coins then limbo"
+
+Unlocking levels isn't the whole story. In-game you also start with a tiny coin
+balance (≈5) that, once spent, sends you to a "get more coins" flow that hits
+Spaceware's **dead server** and dumps you in a network-error limbo.
+
+The wallet is `spaceware/monkey/flow/bk.smali`:
+
+| Member | Meaning |
+|---|---|
+| `a:I` | coins from the support link |
+| `b:I` | coins from Tapjoy |
+| `c()I` | returns `a + b` — the balance (HUD + the pre-spend check both call it) |
+| `a(I)Z` | "spend N" — deducts, then calls `b()` → `neo/wallet?a=spend&…` on the server |
+| `b()V` | the dead-server sync — reachable **only** via the spend path |
+
+The catch: the *act of spending* is the dead-server call, so a literal
+"count down, reset at 1" scheme can't avoid the limbo. The clean fix is to make
+the balance effectively infinite and short-circuit spends:
+
+```smali
+c()I  -> const/16 v0, 0x2710 / return v0   # always 10000
+a(I)Z -> const/4  v0, 0x1    / return v0   # spend always succeeds, b() never runs
+```
+
+Result: the HUD always shows ~10000 coins, every spend silently succeeds, and the
+wallet never contacts the (dead) server — no more limbo. Automated alongside the
+unlock in [`patches/unlock_all_levels.py`](../patches/unlock_all_levels.py); exact
+smali in [SMALI_PATCHES.md §C2](../patches/SMALI_PATCHES.md#c2-unlimited-coins-v126--automated-by-unlock_all_levelspy).
+
 ## Bonus: the game's own cheat
 
 Even without patching, FLOW has a built-in developer cheat — enter **`CAPTAINCHEAT`**

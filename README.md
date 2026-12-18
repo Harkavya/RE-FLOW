@@ -20,6 +20,7 @@ Two builds were worked on — **v1.2.3 DLX** and **v1.2.6** — each with differ
 | Won't install / run on 64-bit-only phones (32-bit native loader stub) | 1.2.3 | ✅ Fixed | [docs/64BIT-FIX.md](docs/64BIT-FIX.md) |
 | Hard crash during the "Swamps of Shimmer" worm chase (`invalid/free'd bitmap`) | 1.2.3 & 1.2.6 | ✅ Fixed | [docs/BITMAP-CRASH.md](docs/BITMAP-CRASH.md) |
 | Coin-/support-gated levels unplayable | 1.2.6 | ✅ Unlocked | [docs/UNLOCK-COINS.md](docs/UNLOCK-COINS.md) |
+| Starter coins run out → dead-server network-error limbo | 1.2.6 | ✅ Unlimited coins, no server calls | [docs/UNLOCK-COINS.md](docs/UNLOCK-COINS.md) |
 | 64-bit support | 1.2.6 | ✅ Not needed (pure Java) | [docs/64BIT-FIX.md](docs/64BIT-FIX.md) |
 | "Teleporter" level shows *LEVEL NOT AVAILABLE* | both | ⚠️ Partially diagnosed — content never shipped in free builds | [docs/TELEPORTER.md](docs/TELEPORTER.md) |
 

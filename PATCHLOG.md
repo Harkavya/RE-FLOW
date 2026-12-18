@@ -149,6 +149,41 @@ See [docs/BUILD.md](docs/BUILD.md).
 
 ---
 
+## 7. [1.2.6] "5 coins then network-error limbo"
+
+### Symptom
+Even with levels unlocked, the game starts you with ~5 coins. Once they're spent,
+it pushes you to buy more — which contacts Spaceware's **dead server** and leaves
+you stuck on a network error.
+
+### Diagnosis
+The whole coin footprint in the game is tiny (nine references) and entirely
+server-driven (Spaceware's "NeoCom"). The wallet class is
+`spaceware/monkey/flow/bk.smali`:
+- fields `a:I` (support-link coins) + `b:I` (Tapjoy coins)
+- `c()I` returns `a + b` — the balance (HUD and the pre-spend check both read it)
+- `a(I)Z` spends N, then calls `b()` → `neo/wallet?a=spend&…` on the dead server
+- `b()V` (the failing network call) is reachable **only** through the spend path
+
+So spending *is* the dead-server call — a literal "count down and reset at 1"
+can't dodge it. There is no local integer balance to seed; the balance was server
+state.
+
+### Fix
+Make the balance effectively infinite and short-circuit the spend:
+```
+c()I  -> always return 10000   (HUD shows 10000; the pre-spend check always passes)
+a(I)Z -> always return true     (spend succeeds without deducting; b() never runs)
+```
+HUD always shows ~10000 coins, every spend silently succeeds, the dead server is
+never contacted. Automated in
+[patches/unlock_all_levels.py](patches/unlock_all_levels.py); deep-dive in
+[docs/UNLOCK-COINS.md](docs/UNLOCK-COINS.md).
+
+**Result:** no more coin limbo. ✅
+
+---
+
 ## Summary
 
 | # | Build | Issue | Outcome |
@@ -159,3 +194,4 @@ See [docs/BUILD.md](docs/BUILD.md).
 | 4 | 1.2.6 | 64-bit | ✅ already pure Java |
 | 5 | 1.2.6 | coin/support level locks | ✅ unlocked |
 | 6 | both | build/sign/install pitfalls | ✅ documented |
+| 7 | 1.2.6 | "5 coins then network-error limbo" | ✅ unlimited coins, no server calls |
