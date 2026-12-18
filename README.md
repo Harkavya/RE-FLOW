@@ -1,6 +1,7 @@
 # FLOW: A Space Drum Saga — 64-bit Revival
 
 Reviving **FLOW – A Space Drum Saga** (Spaceware, ~2013), a libGDX-era Android rhythm game, so it installs and runs on modern **64-bit-only** Android devices — and fixing the bugs that made it crash or lock content along the way.
+<img width="184" height="184" alt="image" src="https://github.com/user-attachments/assets/9f52a73a-99f8-4190-a85c-472db64317f4" />
 
 > Tested target: **OnePlus 13 (Snapdragon 8 Elite, arm64-only)**, Android 16.
 
