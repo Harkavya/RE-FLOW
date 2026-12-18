@@ -1,0 +1,28 @@
+# Do NOT commit game binaries or decoded output (see LEGAL.md — bring your own APK)
+*.apk
+*.aab
+*.dex
+*.so
+flow-src/
+flow-free/
+*-decoded/
+build/
+dist/
+
+# Keystores / signing
+*.keystore
+*.jks
+*.p12
+debug.keystore
+
+# Tooling
+*.jar
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
+crash*.txt
+tele*.txt

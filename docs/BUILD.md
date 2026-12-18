@@ -1,0 +1,84 @@
+# Building & Installing
+
+How to decode, patch, rebuild, sign, and install a patched FLOW APK. Applies to
+both v1.2.3 and v1.2.6 unless noted.
+
+## Toolchain
+
+| Tool | Version used | Notes |
+|---|---|---|
+| [apktool](https://apktool.org) | 3.0.3 | **Requires Java 17+.** Older Java silently breaks the build. |
+| [uber-apk-signer](https://github.com/patrickfav/uber-apk-signer) | 1.3.0 | Does zipalign + signing in one step with a debug key. |
+| Android platform-tools (`adb`) | any recent | For installing to the device. |
+| Python | 3.x | Runs the patch scripts. |
+
+> Decoding an APK with apktool 3.x records the version in `apktool.yml`; rebuild
+> with a 3.x apktool to match.
+
+## Steps
+
+```bash
+# 1. Decode (you supply the APK — see ../LEGAL.md)
+apktool d flow-1.2.6.apk -o flow-src
+
+# 2. Patch
+python patches/patch_bitmap_crash.py flow-src     # both builds: worm-chase crash
+python patches/unlock_all_levels.py  flow-src     # 1.2.6 only: all levels free
+#   1.2.3 only: apply the manual 64-bit edits in docs/64BIT-FIX.md + delete lib/
+
+# 3. Rebuild  —  wipe the cache first (critical, see below)
+rm -rf flow-src/build
+apktool b flow-src -o flow-patched.apk
+
+# 4. Sign
+java -jar uber-apk-signer-1.3.0.jar -a flow-patched.apk
+#   -> produces flow-patched-aligned-debugSigned.apk
+
+# 5. Install on a 64-bit device
+adb uninstall spaceware.monkey.flow            # (or .deluxe for 1.2.3) if a copy exists
+adb install --bypass-low-target-sdk-block flow-patched-aligned-debugSigned.apk
+```
+
+## Common errors & fixes
+
+### `apktool b` prints "smali has not changed" and nothing changes
+apktool caches the compiled dex under `flow-src/build/` and skips recompiling when
+the cached dex is newer than your edited smali. **Delete the cache and rebuild:**
+```bash
+rm -rf flow-src/build
+apktool b flow-src -o flow-patched.apk
+```
+This was the single most time-wasting gotcha in the whole project — edits looked
+like they "didn't work" when really the old dex was being repackaged.
+
+### `apktool b` throws a brut.*/Exception
+Almost always Java version. Check `java -version` ≥ 17, or decode+build with a
+matching apktool. On Windows the Java on `PATH` may differ from what you expect.
+
+### `INSTALL_FAILED_OLDER_SDK` / target-sdk block
+The game's `targetSdkVersion` is 16 (1.2.3) / 17 (1.2.6). Modern Android blocks
+installs of very old target SDKs; add `--bypass-low-target-sdk-block` to `adb install`.
+
+### `INSTALL_FAILED_UPDATE_INCOMPATIBLE` / signature mismatch
+A re-signed APK can't update over a copy signed with a different key.
+`adb uninstall <package>` first (this wipes save data).
+
+### `INSTALL_FAILED_NO_MATCHING_ABIS`
+A `lib/` folder with only 32-bit ABIs is still in the APK on a 64-bit-only device.
+For 1.2.3, make sure `lib/` was deleted (see docs/64BIT-FIX.md). 1.2.6 has no `lib/`.
+
+### Game installs but crashes immediately
+Capture the reason:
+```bash
+adb logcat -c            # clear
+# launch the game / reproduce
+adb logcat -d > crash.txt
+```
+Search `crash.txt` for `FATAL`, `AndroidRuntime`, `System.err`, `libc`.
+
+## Package names
+
+| Build | Package |
+|---|---|
+| 1.2.3 | `spaceware.monkey.flow.deluxe` |
+| 1.2.6 | `spaceware.monkey.flow` |
