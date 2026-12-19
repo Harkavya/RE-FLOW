@@ -7,6 +7,20 @@ Reviving **FLOW – A Space Drum Saga** (Spaceware, ~2013), a libGDX-era Android
 
 > Tested target: **OnePlus 13 (Snapdragon 8 Elite, arm64-only)**, Android 16.
 
+> ## 🎉 Teleporter restored — a lost level, playable for the first time
+>
+> **Teleporter** (planet Beta2, *"The Uko teleport"*) showed **LEVEL NOT AVAILABLE!** in every
+> surviving build. Its song and chart class, its level constructor and its goal had all been
+> stripped from the APKs.
+>
+> This project reverse-engineered the game's song engine and decoded all 14 surviving charts to
+> learn Spaceware's charting style. It then analysed the level's **24 surviving music loops** and
+> rebuilt the missing pieces around the game's own music, art, dialogue and cutscenes.
+> The level is playable again (v1.2.3 DLX). Its tap patterns are a reconstruction,
+> because the originals can't be recovered.
+>
+> ➡️ **[How the Teleporter was brought back](docs/TELEPORTER.md)**
+
 This repository contains **patches, scripts, and documentation** — the full engineering trail of getting an abandoned game playable again. It is a preservation / reverse-engineering project. See [`LEGAL.md`](LEGAL.md) before redistributing any game binaries.
 
 ---
@@ -22,7 +36,9 @@ Two builds were worked on — **v1.2.3 DLX** and **v1.2.6** — each with differ
 | Coin-/support-gated levels unplayable | 1.2.6 | ✅ Unlocked | [docs/UNLOCK-COINS.md](docs/UNLOCK-COINS.md) |
 | Starter coins run out → dead-server network-error limbo | 1.2.6 | ✅ Unlimited coins, no server calls | [docs/UNLOCK-COINS.md](docs/UNLOCK-COINS.md) |
 | 64-bit support | 1.2.6 | ✅ Not needed (pure Java) | [docs/64BIT-FIX.md](docs/64BIT-FIX.md) |
-| "Teleporter" level shows *LEVEL NOT AVAILABLE* | both | ⚠️ Partially diagnosed — content never shipped in free builds | [docs/TELEPORTER.md](docs/TELEPORTER.md) |
+| 🎉 **"Teleporter" level shows *LEVEL NOT AVAILABLE*** (song, chart, constructor and goal stripped) | 1.2.3 | ✅ **Restored: rebuilt around its surviving music** | [docs/TELEPORTER.md](docs/TELEPORTER.md) |
+| Lag in effect-heavy scenes (software rendering at 1440p, one CPU core pegged) | both | ✅ GPU rendering (about 105% → 48% CPU) | [docs/GPU-RENDERING.md](docs/GPU-RENDERING.md) |
+| *Ultra Funds* level | — | ❌ Not recoverable: no chart or audio exists in any build | [docs/TELEPORTER.md](docs/TELEPORTER.md) |
 
 For the blow-by-blow chronological account (every error message and its fix), see **[PATCHLOG.md](PATCHLOG.md)**.
 
@@ -31,34 +47,43 @@ For the blow-by-blow chronological account (every error message and its fix), se
 ## Which build should I use?
 
 - **v1.2.6** is the better target: it's **pure Java** (no native libraries), so it runs on 64-bit devices with *no* native patching. After the patches here it has the crash fixed and all self-contained levels unlocked.
-- **v1.2.3** needs the 64-bit loader fix (below) but is otherwise lighter and has no coin system.
+- **v1.2.3 DLX** needs the 64-bit loader fix (automated), has no coin system, and is the **only build that can play the restored Teleporter level**. Its music only survives here.
 
 ---
 
-## Quick start
+## Quick start (Windows, one click)
 
-You supply your own copy of the game APK (see [`LEGAL.md`](LEGAL.md)), decode it with `apktool`, apply the patches, then rebuild and sign.
+You supply your own copy of the game APK (see [`LEGAL.md`](LEGAL.md)).
+
+1. Install **Java 17+** and **Python 3.9+**.
+2. Put **`apktool.jar`** (3.x, [apktool.org](https://apktool.org)) and **`uber-apk-signer-1.3.0.jar`**
+   ([releases](https://github.com/patrickfav/uber-apk-signer/releases)) in a `tools\` folder next to `install.bat`.
+3. Put your FLOW APK(s) in an `input\` folder (v1.2.3 DLX and/or v1.2.6).
+4. Double-click **`install.bat`**.
+
+It detects each build, applies every patch, then rebuilds and signs. Patched APKs land in
+`output\`. Install them yourself with the command the script prints:
+
+```
+adb install -r --bypass-low-target-sdk-block output\<name>-reflow-aligned-debugSigned.apk
+```
+
+### Manual / Linux / macOS
 
 ```bash
-# 0. Tools: apktool 3.x (needs Java 17+), uber-apk-signer, Android platform-tools (adb)
+apktool d flow-1.2.3.apk -o flow-src                 # decode your own APK
 
-# 1. Decode
-apktool d flow-1.2.6.apk -o flow-src
+# v1.2.3 DLX
+python patches/patch_64bit_loader.py flow-src        # 64-bit fix
+python patches/patch_bitmap_crash.py flow-src        # worm-chase crash
+python patches/restore_teleporter.py flow-src        # 🎉 Teleporter
+python patches/patch_gpu_canvas.py   flow-src        # GPU rendering
+# v1.2.6 instead: patch_bitmap_crash, unlock_all_levels, patch_gpu_canvas
 
-# 2. Apply patches (see per-fix docs for the exact edits)
-python patches/patch_bitmap_crash.py   flow-src      # worm-chase crash
-python patches/unlock_all_levels.py     flow-src      # all levels free (1.2.6)
-#   (1.2.3 also needs the manual smali edits in docs/64BIT-FIX.md)
-
-# 3. Rebuild  — IMPORTANT: wipe apktool's cache first or edits won't compile in
-rm -rf flow-src/build
+rm -rf flow-src/build                                 # wipe apktool's cache (important!)
 apktool b flow-src -o flow-patched.apk
-
-# 4. Sign (zipalign + sign in one step)
 java -jar uber-apk-signer-1.3.0.jar -a flow-patched.apk
-
-# 5. Install on a 64-bit device (targetSdk is ancient, so bypass the block)
-adb install --bypass-low-target-sdk-block flow-patched-aligned-debugSigned.apk
+adb install -r --bypass-low-target-sdk-block flow-patched-aligned-debugSigned.apk
 ```
 
 Full details and gotchas: **[docs/BUILD.md](docs/BUILD.md)**.
@@ -68,21 +93,28 @@ Full details and gotchas: **[docs/BUILD.md](docs/BUILD.md)**.
 ## Repository layout
 
 ```
-flow-revival/
-├── README.md            ← you are here
-├── PATCHLOG.md          ← chronological log of every issue & fix
-├── LEGAL.md             ← copyright / redistribution notes
+RE-FLOW/
+├── README.md               ← you are here
+├── install.bat             ← one-click: patch + build + sign (Windows)
+├── PATCHLOG.md             ← chronological log of every issue & fix
+├── LEGAL.md                ← copyright / redistribution notes
 ├── docs/
-│   ├── BUILD.md         ← toolchain, rebuild, signing, install, common errors
-│   ├── 64BIT-FIX.md     ← the 32-bit loader-stub crack (1.2.3)
-│   ├── BITMAP-CRASH.md  ← the worm-chase "free'd bitmap" race & fix
-│   ├── UNLOCK-COINS.md  ← making coin/support-gated levels free (1.2.6)
-│   ├── TELEPORTER.md    ← the level that couldn't be recovered, and why
-│   └── LEVELS.md        ← full level list, story, and built-in cheat codes
-└── patches/
-    ├── patch_bitmap_crash.py   ← neutralises Bitmap.recycle() + adds a draw guard
-    ├── unlock_all_levels.py    ← forces DB unlock getters true (1.2.6)
-    └── SMALI_PATCHES.md        ← every manual smali edit, copy-pasteable
+│   ├── TELEPORTER.md       ← 🎉 how the lost Teleporter level was rebuilt
+│   ├── GPU-RENDERING.md    ← software → GPU canvas, the lag fix
+│   ├── BUILD.md            ← toolchain, rebuild, signing, install, common errors
+│   ├── 64BIT-FIX.md        ← the 32-bit loader-stub crack (1.2.3)
+│   ├── BITMAP-CRASH.md     ← the worm-chase "free'd bitmap" race & fix
+│   ├── UNLOCK-COINS.md     ← unlocking levels + unlimited coins (1.2.6)
+│   └── LEVELS.md           ← full level list, story, and built-in cheat codes
+├── patches/
+│   ├── patch_64bit_loader.py   ← removes the 32-bit native loader (1.2.3)
+│   ├── patch_bitmap_crash.py   ← neutralises Bitmap.recycle() + adds a draw guard
+│   ├── restore_teleporter.py   ← 🎉 restores the Teleporter level (1.2.3)
+│   ├── patch_gpu_canvas.py     ← GPU rendering (both builds)
+│   ├── unlock_all_levels.py    ← all levels free + unlimited coins (1.2.6)
+│   ├── teleporter/             ← rebuilt Step1 song, chart and goal classes
+│   └── SMALI_PATCHES.md        ← every smali edit, before/after
+└── tools/teleporter/       ← chart interpreter, loop analyser, chart generator + verifier
 ```
 
 ---

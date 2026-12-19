@@ -29,8 +29,9 @@ now that Spaceware's servers are gone.
                                         dead-server sync b() is never reached)
    Net effect: you always have ~10000 coins and the wallet never contacts the
    (dead) server. The DLX reflection levels (Teleporter, Ultra Funds, Electro
-   Crash) still can't run — their data was never shipped — but nothing else is
-   gated anymore.
+   Crash) still can't run in 1.2.6 — their data was never shipped in this build
+   (Teleporter is restorable in 1.2.3 DLX: see restore_teleporter.py) — but
+   nothing else is gated anymore.
 
 Usage:
     python unlock_all_levels.py <decoded_apk_dir>

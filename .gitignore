@@ -26,3 +26,8 @@ Thumbs.db
 *.log
 crash*.txt
 tele*.txt
+
+# install.bat working folders
+input/
+output/
+work/

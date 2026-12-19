@@ -8,6 +8,10 @@
   These are authored by this project and are yours to license and publish.
 - **No original game source code** is included. The patches describe *changes* to a
   game you supply yourself.
+- **`patches/teleporter/*.smali`** are new code written by this project (a rebuilt
+  song chart, constructor and goal for the Teleporter level). They reference the
+  game's own resource and class names but contain no Spaceware code. The music they
+  play comes from the APK you supply.
 
 ## About the game itself
 

@@ -102,8 +102,13 @@ If anything throws, it's caught and returns `null` → the "not available" messa
   `ClassNotFoundException: spaceware.monkey.flow.song.Step1`.
   The **entire `spaceware/monkey/flow/song/` package is empty** — the chart/song classes were never shipped in the free build. Songs load via `Class.forName("spaceware.monkey.flow.song." + name)`; the self-contained free levels (Swamps, Beat Conductor) keep their data inline, but the gated levels' charts were DLX-only content.
 
-### Verdict
-**Not recoverable from any free build.** The Teleporter's actual level content (`song.Step1`) does not exist in the APK and cannot be reconstructed from nothing. The constructor fix is kept (it's correct and harmless, and would be needed if the real `song.*` classes were ever supplied), but it is not sufficient on its own. Full analysis: [docs/TELEPORTER.md](docs/TELEPORTER.md).
+### Verdict (original)
+Considered unrecoverable at first: the song class is gone from every build.
+
+### Update: restored ✅ — see §8
+A second, deeper teardown found that v1.2.3 still ships **all 24 Step1 music loops**. That was
+enough to rebuild the missing song, chart, constructor and goal around the game's own assets.
+Teleporter is now playable. See **§8** and [docs/TELEPORTER.md](docs/TELEPORTER.md).
 
 ---
 
@@ -184,14 +189,79 @@ never contacted. Automated in
 
 ---
 
+## 8. [1.2.3] Teleporter restored 🎉
+
+### What was missing
+A full teardown of every file in both builds showed:
+- **Survived (1.2.3):** the level code (`g/c/ej` + cutscenes `ek`–`ep`), art, dialogue,
+  the planet→song wiring (`Step1`, "Teleporter", 135 BPM), and **all 24 `song_step1_*` loops**.
+- **Stripped:** the song/chart class `song.Step1`, the level's constructor and its goal class.
+- 1.2.6 has the strings and art but **not** the music, so only 1.2.3 can be restored.
+
+### How it was rebuilt
+1. **Song engine reverse-engineered.** This covers sections, the 3-difficulty 16-step
+   patterns and the loop schedulers. The level's phase number selects the section, and
+   `ej` needs 7.
+2. **Charting conventions learned** by executing all 14 surviving charts in a small smali
+   interpreter (`tools/teleporter/chartsim.py`). Pad 3 is on the beat, pad 0 on the
+   backbeat. Each loop is 2 bars. Loops play in ascending order. Letter-suffixed loops are
+   random alternates.
+3. **Music analysed.** Every loop is exactly 2 bars at 135 BPM. The parts split into intro
+   (variants), breakdown, 8-bar build, drop, groove and peak. Per-16th accents were measured.
+4. **Chart generated** (`tools/teleporter/gen_step1.py`). It has 7 sections, one per phase,
+   uses all 24 loops, and has 21 patterns. 10 of those are identical to stock Spaceware beats;
+   the other 11 have fills on measured accents. It was **round-trip verified** against the
+   interpreter. Because `l/s`/`l/d` fields are `protected`, the chart lives in package `l`
+   (`l/Step1Chart`) and `song/Step1` delegates to it.
+5. **Constructor rebuilt** to match the sibling levels `dy` (Swamps) and `eq` (Beat
+   Conductor): 135 BPM, drumkit `d/a`, song, length, the outro FX, and the goal
+   (`TeleporterGoal`, done when the outro plays).
+
+### Bugs found while testing on the phone
+- `LEVEL NOT AVAILABLE!` persisted after the chart was added. Logcat showed an NPE in
+  `g/a.<init>`: the drumkit was null, because the *original* constructor (which sets
+  BPM, drumkit, song and goal) had been stripped and the old graft only called `super`.
+  → full constructor (step 5).
+- `IllegalStateException: Underflow in restore` at the start of phase 4. This is an original
+  Spaceware bug: `ej` restored a canvas it hadn't saved. Android 4.x ignored it; Android 9+
+  throws. → restore only what was saved.
+
+**Result:** Teleporter plays on a OnePlus 13 / Android 16 with no errors. ✅
+Automated in [patches/restore_teleporter.py](patches/restore_teleporter.py).
+
+---
+
+## 9. [both] Lag in effect-heavy scenes
+
+### Symptom
+Teleporter dropped from about 57 fps to 20–37 fps from phase 2 onwards. This was measured by
+counting distinct frames in a screen recording.
+
+### Diagnosis
+`top` showed the game pinned at about 100–114% CPU, which is one core. The game renders
+through `SurfaceHolder.lockCanvas()`, the **software** canvas. The colour-flash phases rebuild
+a colour filter every frame and apply it to every sprite, all rasterised on the CPU at 1440p.
+More threads can't help: one frame can't be split across CPU threads.
+
+### Fix
+Use `SurfaceHolder.lockHardwareCanvas()` (API 26+). It is the same Canvas API, rendered by
+the GPU. Older devices keep the software path. See [docs/GPU-RENDERING.md](docs/GPU-RENDERING.md).
+
+**Result:** CPU about 48% average, no lag. ✅ Automated in
+[patches/patch_gpu_canvas.py](patches/patch_gpu_canvas.py).
+
+---
+
 ## Summary
 
 | # | Build | Issue | Outcome |
 |---|---|---|---|
 | 1 | 1.2.3 | 32-bit native loader blocks 64-bit | ✅ cracked + removed |
 | 2 | both | worm-chase free'd-bitmap crash | ✅ fixed |
-| 3 | 1.2.3 | Teleporter missing content | ⚠️ unrecoverable (DLX-only data) |
+| 3 | 1.2.3 | Teleporter missing content | ✅ restored — see §8 |
 | 4 | 1.2.6 | 64-bit | ✅ already pure Java |
 | 5 | 1.2.6 | coin/support level locks | ✅ unlocked |
 | 6 | both | build/sign/install pitfalls | ✅ documented |
 | 7 | 1.2.6 | "5 coins then network-error limbo" | ✅ unlimited coins, no server calls |
+| 8 | 1.2.3 | **Teleporter level rebuilt** (song, chart, constructor, goal) | ✅ playable |
+| 9 | both | software-canvas lag at 1440p | ✅ GPU rendering |

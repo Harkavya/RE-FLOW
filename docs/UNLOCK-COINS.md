@@ -60,7 +60,8 @@ smali in [SMALI_PATCHES.md §C](../patches/SMALI_PATCHES.md#c-unlock-all-levels-
 The DLX reflection-loaded levels — **Teleporter**, **Ultra Funds**, **Electro
 Crash** — still fail, because their level/chart classes (`spaceware.monkey.flow.song.*`)
 were never shipped in any free build. The lock isn't what's stopping them; the data
-simply isn't there. See [TELEPORTER.md](TELEPORTER.md).
+simply isn't there. (Teleporter *can* be restored from v1.2.3 DLX, which still has
+its music. See [TELEPORTER.md](TELEPORTER.md).)
 
 ## The coin wallet itself — fixing the "5 coins then limbo"
 

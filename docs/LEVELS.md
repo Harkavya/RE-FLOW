@@ -19,7 +19,7 @@ Internal id → in-game name, pulled from `res/values/strings.xml` (`planet_*_na
 | 11 | `alpha7` | Sect Nutters? |
 | 12 | `alpha8` | Le Big F**kup Of Accumulus |
 | 13 | `beta1` | The Swamps Of Shimmer |
-| 14 | `beta2` | **Teleporter** *(DLX-only — see TELEPORTER.md)* |
+| 14 | `beta2` | **Teleporter** 🎉 *(restored in v1.2.3 DLX — see [TELEPORTER.md](TELEPORTER.md))* |
 | 15 | `beta3` | The Beat Conductor |
 | 16 | `alpha1b` | Ultra Funds |
 | 17 | `alpha1c` | Bird Plains |

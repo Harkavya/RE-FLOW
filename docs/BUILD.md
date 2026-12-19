@@ -10,21 +10,45 @@ both v1.2.3 and v1.2.6 unless noted.
 | [apktool](https://apktool.org) | 3.0.3 | **Requires Java 17+.** Older Java silently breaks the build. |
 | [uber-apk-signer](https://github.com/patrickfav/uber-apk-signer) | 1.3.0 | Does zipalign + signing in one step with a debug key. |
 | Android platform-tools (`adb`) | any recent | For installing to the device. |
-| Python | 3.x | Runs the patch scripts. |
+| Python | 3.9+ | Runs the patch scripts. |
 
 > Decoding an APK with apktool 3.x records the version in `apktool.yml`; rebuild
 > with a 3.x apktool to match.
 
-## Steps
+## One-click (Windows): `install.bat`
+
+1. Put your own FLOW APK(s) in `input\` (v1.2.3 DLX and/or v1.2.6; the script
+   tells them apart by package name).
+2. Put `apktool.jar` (3.x) and `uber-apk-signer-1.3.0.jar` in `tools\`, or have
+   `apktool` on your PATH. Java 17+ and Python 3 must be installed.
+3. Double-click `install.bat`.
+
+It decodes each APK, applies every patch for that build, rebuilds, signs, and
+writes `output\<name>-reflow-aligned-debugSigned.apk` along with a full
+`output\patch_log.txt`. It does **not** install anything. It prints the `adb install`
+command for you to run.
+
+| Build | Patches applied, in order |
+|---|---|
+| v1.2.3 DLX | `patch_64bit_loader` → `patch_bitmap_crash` → `restore_teleporter` → `patch_gpu_canvas` |
+| v1.2.6 | `patch_bitmap_crash` → `unlock_all_levels` → `patch_gpu_canvas` |
+
+## Manual steps
 
 ```bash
 # 1. Decode (you supply the APK — see ../LEGAL.md)
 apktool d flow-1.2.6.apk -o flow-src
 
 # 2. Patch
-python patches/patch_bitmap_crash.py flow-src     # both builds: worm-chase crash
-python patches/unlock_all_levels.py  flow-src     # 1.2.6 only: all levels free
-#   1.2.3 only: apply the manual 64-bit edits in docs/64BIT-FIX.md + delete lib/
+#   v1.2.3 DLX:
+python patches/patch_64bit_loader.py flow-src     # 64-bit fix (also deletes lib/)
+python patches/patch_bitmap_crash.py flow-src     # worm-chase crash
+python patches/restore_teleporter.py flow-src     # Teleporter level restored
+python patches/patch_gpu_canvas.py   flow-src     # GPU rendering
+#   v1.2.6:
+python patches/patch_bitmap_crash.py flow-src     # worm-chase crash
+python patches/unlock_all_levels.py  flow-src     # all levels free + unlimited coins
+python patches/patch_gpu_canvas.py   flow-src     # GPU rendering
 
 # 3. Rebuild  —  wipe the cache first (critical, see below)
 rm -rf flow-src/build
