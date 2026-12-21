@@ -36,7 +36,7 @@ Two builds were worked on — **v1.2.3 DLX** and **v1.2.6** — each with differ
 | Coin-/support-gated levels unplayable | 1.2.6 | ✅ Unlocked | [docs/UNLOCK-COINS.md](docs/UNLOCK-COINS.md) |
 | Starter coins run out → dead-server network-error limbo | 1.2.6 | ✅ Unlimited coins, no server calls | [docs/UNLOCK-COINS.md](docs/UNLOCK-COINS.md) |
 | 64-bit support | 1.2.6 | ✅ Not needed (pure Java) | [docs/64BIT-FIX.md](docs/64BIT-FIX.md) |
-| 🎉 **"Teleporter" level shows *LEVEL NOT AVAILABLE*** (song, chart, constructor and goal stripped) | 1.2.3 | ✅ **Restored: rebuilt around its surviving music** | [docs/TELEPORTER.md](docs/TELEPORTER.md) |
+|  **"Teleporter" level shows *LEVEL NOT AVAILABLE*** (song, chart, constructor and goal stripped) | 1.2.3 | ✅ **Restored: rebuilt around its surviving music** | [docs/TELEPORTER.md](docs/TELEPORTER.md) |
 | Lag in effect-heavy scenes (software rendering at 1440p, one CPU core pegged) | both | ✅ GPU rendering (about 105% → 48% CPU) | [docs/GPU-RENDERING.md](docs/GPU-RENDERING.md) |
 | *Ultra Funds* level | — | ❌ Not recoverable: no chart or audio exists in any build | [docs/TELEPORTER.md](docs/TELEPORTER.md) |
 
@@ -46,8 +46,8 @@ For the blow-by-blow chronological account (every error message and its fix), se
 
 ## Which build should I use?
 
-- **v1.2.6** is the better target: it's **pure Java** (no native libraries), so it runs on 64-bit devices with *no* native patching. After the patches here it has the crash fixed and all self-contained levels unlocked.
-- **v1.2.3 DLX** needs the 64-bit loader fix (automated), has no coin system, and is the **only build that can play the restored Teleporter level**. Its music only survives here.
+- **v1.2.6**: it's **pure Java** (no native libraries), so it runs on 64-bit devices with *no* native patching. After the patches here it has the crash fixed and all self-contained levels unlocked.
+- **v1.2.3 DLX** needs the 64-bit loader fix (automated), has no coin system, but is the **only build that can play the restored Teleporter level**. Its music only survives here.
 
 ---
 
@@ -76,7 +76,7 @@ apktool d flow-1.2.3.apk -o flow-src                 # decode your own APK
 # v1.2.3 DLX
 python patches/patch_64bit_loader.py flow-src        # 64-bit fix
 python patches/patch_bitmap_crash.py flow-src        # worm-chase crash
-python patches/restore_teleporter.py flow-src        # 🎉 Teleporter
+python patches/restore_teleporter.py flow-src        # Teleporter
 python patches/patch_gpu_canvas.py   flow-src        # GPU rendering
 # v1.2.6 instead: patch_bitmap_crash, unlock_all_levels, patch_gpu_canvas
 
@@ -99,7 +99,7 @@ RE-FLOW/
 ├── PATCHLOG.md             ← chronological log of every issue & fix
 ├── LEGAL.md                ← copyright / redistribution notes
 ├── docs/
-│   ├── TELEPORTER.md       ← 🎉 how the lost Teleporter level was rebuilt
+│   ├── TELEPORTER.md       ← how the lost Teleporter level was rebuilt
 │   ├── GPU-RENDERING.md    ← software → GPU canvas, the lag fix
 │   ├── BUILD.md            ← toolchain, rebuild, signing, install, common errors
 │   ├── 64BIT-FIX.md        ← the 32-bit loader-stub crack (1.2.3)
