@@ -79,15 +79,32 @@ studio's internal server app on their LAN.
 
 ## Online traces
 
-- FLOW was made by Stefan Mayr (Spaceware), first released on 13 September 2012. The
-  game page was `spaceware.3x6.de/flow/`. The Wayback Machine holds 12 captures of it
-  (March 2013 – April 2022), but none of its images, and it only carries the store
-  description plus the teaser video https://www.youtube.com/watch?v=d1-EV33lSYU.
+- FLOW was made by Stefan Mayr (Spaceware) and first released on 13 September 2012.
+- **Wayback Machine, checked in full.** It holds 87 captures of `spaceware.3x6.de`
+  and 176 of its later domain, `spacewarelabs.com`. **None is under `/flow/neo/`**, so
+  no Spacepacks list, pack file or Neocom game page was ever archived. What survives:
+  - the FLOW landing page (7 versions, 2013–2016), with the store text, a teaser
+    (https://www.youtube.com/watch?v=d1-EV33lSYU) and a 1.2 preview video
+    (http://youtu.be/xD6Pyecrr78). Its screenshots were not archived;
+  - the 2013 page's "What's next?" list, which shows the plan behind Spacepacks: it
+    wanted to *feature cool underground bands that release their stuff for free on
+    the web*. It also lists continuing the story in another solar system, PvP / jam
+    sessions, a level generator with web sharing, and a rewritten graphics engine;
+  - the Spaceware news list, `neo/page?a=list&type=news` (2015–2016), served by the
+    same Neocom system. Its 22 Feb 2013 entry: Spaceware "released the Neocom, that
+    will replace slow and boring HTML content in cool apps like FLOW", the day FLOW
+    1.2 shipped with its new menu. Other entries: 1.2.5 (12 Sep 2013: keyboard
+    support, more free-to-play levels, a new planet for DLX), 1.2.6 (19 Jun 2014:
+    Bird Plains). The DLX release was 30 Mar 2013;
+  - three `flow/f?f=…` share links (all 404 by 2020), and the studio's other apps.
+    The last homepage (2017) calls FLOW "still a gem" and lists Project VoidVR and
+    the shelved Project Space Cloud.
 - Store listings describe the online mode (world score comparison, daily medals, server
   stats). A 1.2.4b changelog lists "Bugfix for Neocom Images" and "Framerate Limiter".
   That limiter is the `sleepTime` throttle behind the 1.2.6 menu-speed bug, see
   [ORIGINAL-BUGS.md](ORIGINAL-BUGS.md).
-- Nothing found online names an actual Spacepack or hosts a pack file.
+- Nothing found online names an actual Spacepack or hosts a pack file. The packs
+  were most likely free tracks by those featured bands, offered as menu music.
 
 ## What a revival would take
 
