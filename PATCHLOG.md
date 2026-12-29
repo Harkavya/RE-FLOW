@@ -252,6 +252,27 @@ the GPU. Older devices keep the software path. See [docs/GPU-RENDERING.md](docs/
 
 ---
 
+## 10. [both] Letterboxed on 20:9 phones
+
+### Symptom
+Black bars on both sides of the game on the OnePlus 13 (2.2:1 screen). Logcat shows
+Android's compatibility layer capping the app: `maxAspectRatio: 1.86`.
+
+### Diagnosis
+Apps targeting pre-Android-8 SDKs get a maximum aspect ratio of about 1.86:1 unless the
+manifest declares more. The engine itself copes with any size: `onDraw` re-reads the view
+size every frame, scales the scene by the shorter side and centres it. The backgrounds are
+authored at 2.67:1, wider than any phone.
+
+### Fix
+Declare `android.max_aspect` = 2.5 plus `android:maxAspectRatio="2.5"` on the game
+activities. See [docs/WIDESCREEN.md](docs/WIDESCREEN.md).
+
+**Status:** 🧪 new; awaiting an on-device playthrough. Individual levels may still need
+fixes if they position things by raw screen width.
+
+---
+
 ## Summary
 
 | # | Build | Issue | Outcome |
@@ -265,3 +286,4 @@ the GPU. Older devices keep the software path. See [docs/GPU-RENDERING.md](docs/
 | 7 | 1.2.6 | "5 coins then network-error limbo" | ✅ unlimited coins, no server calls |
 | 8 | 1.2.3 | **Teleporter level rebuilt** (song, chart, constructor, goal) | ✅ playable |
 | 9 | both | software-canvas lag at 1440p | ✅ GPU rendering |
+| 10 | both | letterboxed on 20:9 screens | 🧪 widescreen manifest patch (testing) |

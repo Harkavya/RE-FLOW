@@ -52,5 +52,6 @@ v1.2.6. The two are structurally identical, and the script patches whichever exi
 
 - **v1.2.3:** tested on device, including a full playthrough of Teleporter. No
   visual differences were spotted and there are no errors in logcat.
-- **v1.2.6:** the same draw loop, patched identically, but not yet tested on device.
-  If you see a visual glitch, rebuild without this patch and open an issue.
+- **v1.2.6:** the same draw loop, patched identically. It builds and installs cleanly
+  on the OnePlus 13. A full gameplay pass hasn't been logged yet. If you see a visual
+  glitch, rebuild without this patch and open an issue.

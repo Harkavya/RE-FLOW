@@ -9,9 +9,9 @@ echo ============================================================
 echo.
 echo  Put your own FLOW APK(s) in the "input" folder:
 echo    - v1.2.3 DLX  (spaceware.monkey.flow.deluxe)  - gets 64-bit fix,
-echo      crash fix, restored Teleporter level, GPU rendering
+echo      crash fix, restored Teleporter level, GPU rendering, widescreen
 echo    - v1.2.6      (spaceware.monkey.flow)         - gets crash fix,
-echo      all levels unlocked, unlimited coins, GPU rendering
+echo      all levels unlocked, unlimited coins, GPU rendering, widescreen
 echo  Patched + signed APKs are written to the "output" folder.
 echo.
 
@@ -73,10 +73,12 @@ for %%F in ("input\*.apk") do (
             %PY% patches\patch_bitmap_crash.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] crash-fix patch failed & goto :end_fail)
             %PY% patches\restore_teleporter.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] Teleporter restore failed & goto :end_fail)
             %PY% patches\patch_gpu_canvas.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] GPU patch failed & goto :end_fail)
+            %PY% patches\patch_widescreen.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] widescreen patch failed & goto :end_fail)
         ) else (
             %PY% patches\patch_bitmap_crash.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] crash-fix patch failed & goto :end_fail)
             %PY% patches\unlock_all_levels.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] unlock/coins patch failed & goto :end_fail)
             %PY% patches\patch_gpu_canvas.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] GPU patch failed & goto :end_fail)
+            %PY% patches\patch_widescreen.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] widescreen patch failed & goto :end_fail)
         )
 
         echo  [3/4] Building...

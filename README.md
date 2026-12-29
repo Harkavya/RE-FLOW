@@ -38,6 +38,7 @@ Two builds were worked on — **v1.2.3 DLX** and **v1.2.6** — each with differ
 | 64-bit support | 1.2.6 | ✅ Not needed (pure Java) | [docs/64BIT-FIX.md](docs/64BIT-FIX.md) |
 |  **"Teleporter" level shows *LEVEL NOT AVAILABLE*** (song, chart, constructor and goal stripped) | 1.2.3 | ✅ **Restored: rebuilt around its surviving music** | [docs/TELEPORTER.md](docs/TELEPORTER.md) |
 | Lag in effect-heavy scenes (software rendering at 1440p, one CPU core pegged) | both | ✅ GPU rendering (about 105% → 48% CPU) | [docs/GPU-RENDERING.md](docs/GPU-RENDERING.md) |
+| Letterboxed on modern 20:9 phones (Android caps old apps at ~1.86:1) | both | 🧪 Widescreen manifest patch (new, on-device test pending) | [docs/WIDESCREEN.md](docs/WIDESCREEN.md) |
 | *Ultra Funds* level | — | ❌ Not recoverable: no chart or audio exists in any build | [docs/TELEPORTER.md](docs/TELEPORTER.md) |
 
 For the blow-by-blow chronological account (every error message and its fix), see **[PATCHLOG.md](PATCHLOG.md)**.
@@ -78,7 +79,8 @@ python patches/patch_64bit_loader.py flow-src        # 64-bit fix
 python patches/patch_bitmap_crash.py flow-src        # worm-chase crash
 python patches/restore_teleporter.py flow-src        # Teleporter
 python patches/patch_gpu_canvas.py   flow-src        # GPU rendering
-# v1.2.6 instead: patch_bitmap_crash, unlock_all_levels, patch_gpu_canvas
+python patches/patch_widescreen.py   flow-src        # fill 20:9 screens
+# v1.2.6 instead: patch_bitmap_crash, unlock_all_levels, patch_gpu_canvas, patch_widescreen
 
 rm -rf flow-src/build                                 # wipe apktool's cache (important!)
 apktool b flow-src -o flow-patched.apk
@@ -101,6 +103,7 @@ RE-FLOW/
 ├── docs/
 │   ├── TELEPORTER.md       ← how the lost Teleporter level was rebuilt
 │   ├── GPU-RENDERING.md    ← software → GPU canvas, the lag fix
+│   ├── WIDESCREEN.md       ← removing the letterbox on 20:9 phones
 │   ├── BUILD.md            ← toolchain, rebuild, signing, install, common errors
 │   ├── 64BIT-FIX.md        ← the 32-bit loader-stub crack (1.2.3)
 │   ├── BITMAP-CRASH.md     ← the worm-chase "free'd bitmap" race & fix
@@ -111,6 +114,7 @@ RE-FLOW/
 │   ├── patch_bitmap_crash.py   ← neutralises Bitmap.recycle() + adds a draw guard
 │   ├── restore_teleporter.py   ← 🎉 restores the Teleporter level (1.2.3)
 │   ├── patch_gpu_canvas.py     ← GPU rendering (both builds)
+│   ├── patch_widescreen.py     ← fill modern wide screens (both builds)
 │   ├── unlock_all_levels.py    ← all levels free + unlimited coins (1.2.6)
 │   ├── teleporter/             ← rebuilt Step1 song, chart and goal classes
 │   └── SMALI_PATCHES.md        ← every smali edit, before/after

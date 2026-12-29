@@ -246,3 +246,21 @@ with
 ```
 
 See [../docs/GPU-RENDERING.md](../docs/GPU-RENDERING.md).
+
+---
+
+## F. Widescreen (both builds) — automated by `patch_widescreen.py`
+
+A manifest-only change. Inside `<application>`:
+
+```xml
+<meta-data android:name="android.max_aspect" android:value="2.5"/>
+```
+
+and on each of the game's own `<activity>` tags (not the ad SDK ones):
+
+```xml
+android:maxAspectRatio="2.5"
+```
+
+See [../docs/WIDESCREEN.md](../docs/WIDESCREEN.md).

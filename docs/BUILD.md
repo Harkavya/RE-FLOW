@@ -30,8 +30,8 @@ command for you to run.
 
 | Build | Patches applied, in order |
 |---|---|
-| v1.2.3 DLX | `patch_64bit_loader` → `patch_bitmap_crash` → `restore_teleporter` → `patch_gpu_canvas` |
-| v1.2.6 | `patch_bitmap_crash` → `unlock_all_levels` → `patch_gpu_canvas` |
+| v1.2.3 DLX | `patch_64bit_loader` → `patch_bitmap_crash` → `restore_teleporter` → `patch_gpu_canvas` → `patch_widescreen` |
+| v1.2.6 | `patch_bitmap_crash` → `unlock_all_levels` → `patch_gpu_canvas` → `patch_widescreen` |
 
 ## Manual steps
 
@@ -45,10 +45,12 @@ python patches/patch_64bit_loader.py flow-src     # 64-bit fix (also deletes lib
 python patches/patch_bitmap_crash.py flow-src     # worm-chase crash
 python patches/restore_teleporter.py flow-src     # Teleporter level restored
 python patches/patch_gpu_canvas.py   flow-src     # GPU rendering
+python patches/patch_widescreen.py   flow-src     # fill 20:9 screens
 #   v1.2.6:
 python patches/patch_bitmap_crash.py flow-src     # worm-chase crash
 python patches/unlock_all_levels.py  flow-src     # all levels free + unlimited coins
 python patches/patch_gpu_canvas.py   flow-src     # GPU rendering
+python patches/patch_widescreen.py   flow-src     # fill 20:9 screens
 
 # 3. Rebuild  —  wipe the cache first (critical, see below)
 rm -rf flow-src/build
