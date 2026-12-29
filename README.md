@@ -42,6 +42,7 @@ Two builds were worked on — **v1.2.3 DLX** and **v1.2.6** — each with differ
 | Aliens' "dislocated, floating arms" (shoulders/hips scaled twice) | both | ✅ Fixed (original Spaceware bug, shows on any phone above ~800 px) | [docs/ORIGINAL-BUGS.md](docs/ORIGINAL-BUGS.md) |
 | *Le Big F\*\*kup Of Accumulus*: tilted monitor text runs off-screen | both | ✅ Fixed (perspective was a fixed per-pixel constant) | [docs/ORIGINAL-BUGS.md](docs/ORIGINAL-BUGS.md) |
 | Menus run at 2× speed (planets, shooting stars, ships) | 1.2.6 | ✅ Menus held at 60 fps, levels keep full refresh rate | [docs/ORIGINAL-BUGS.md](docs/ORIGINAL-BUGS.md) |
+| Spacepacks (downloadable menu songs) dead with the server | both | 🔍 Researched: client intact, no packs survive | [docs/SPACEPACKS.md](docs/SPACEPACKS.md) |
 | *Ultra Funds* level | — | ❌ Not recoverable: no chart or audio exists in any build | [docs/TELEPORTER.md](docs/TELEPORTER.md) |
 
 For the blow-by-blow chronological account (every error message and its fix), see **[PATCHLOG.md](PATCHLOG.md)**.
@@ -115,6 +116,7 @@ RE-FLOW/
 │   ├── GPU-RENDERING.md    ← software → GPU canvas, the lag fix
 │   ├── WIDESCREEN.md       ← wide screens: window, cut-out, the 2:1 box
 │   ├── ORIGINAL-BUGS.md    ← floating arms, Accumulus monitor, 1.2.6 menu speed
+│   ├── SPACEPACKS.md       ← how the downloadable content worked
 │   ├── BUILD.md            ← toolchain, rebuild, signing, install, common errors
 │   ├── 64BIT-FIX.md        ← the 32-bit loader-stub crack (1.2.3)
 │   ├── BITMAP-CRASH.md     ← the worm-chase "free'd bitmap" race & fix
