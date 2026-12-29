@@ -38,7 +38,10 @@ Two builds were worked on — **v1.2.3 DLX** and **v1.2.6** — each with differ
 | 64-bit support | 1.2.6 | ✅ Not needed (pure Java) | [docs/64BIT-FIX.md](docs/64BIT-FIX.md) |
 |  **"Teleporter" level shows *LEVEL NOT AVAILABLE*** (song, chart, constructor and goal stripped) | 1.2.3 | ✅ **Restored: rebuilt around its surviving music** | [docs/TELEPORTER.md](docs/TELEPORTER.md) |
 | Lag in effect-heavy scenes (software rendering at 1440p, one CPU core pegged) | both | ✅ GPU rendering (about 105% → 48% CPU) | [docs/GPU-RENDERING.md](docs/GPU-RENDERING.md) |
-| Letterboxed on modern 20:9 phones (Android caps old apps at ~1.86:1) | both | 🧪 Widescreen manifest patch (new, on-device test pending) | [docs/WIDESCREEN.md](docs/WIDESCREEN.md) |
+| Letterboxed on modern 20:9 phones (Android caps old apps at ~1.86:1) | both | ✅ Wider window, drawn in a centred 2:1 box (game sizes UI from width, so full 20:9 zooms ~24%) | [docs/WIDESCREEN.md](docs/WIDESCREEN.md) |
+| Aliens' "dislocated, floating arms" (shoulders/hips scaled twice) | both | ✅ Fixed (original Spaceware bug, shows on any phone above ~800 px) | [docs/ORIGINAL-BUGS.md](docs/ORIGINAL-BUGS.md) |
+| *Le Big F\*\*kup Of Accumulus*: tilted monitor text runs off-screen | both | ✅ Fixed (perspective was a fixed per-pixel constant) | [docs/ORIGINAL-BUGS.md](docs/ORIGINAL-BUGS.md) |
+| Menus run at 2× speed (planets, shooting stars, ships) | 1.2.6 | ✅ Menus held at 60 fps, levels keep full refresh rate | [docs/ORIGINAL-BUGS.md](docs/ORIGINAL-BUGS.md) |
 | *Ultra Funds* level | — | ❌ Not recoverable: no chart or audio exists in any build | [docs/TELEPORTER.md](docs/TELEPORTER.md) |
 
 For the blow-by-blow chronological account (every error message and its fix), see **[PATCHLOG.md](PATCHLOG.md)**.
@@ -79,8 +82,12 @@ python patches/patch_64bit_loader.py flow-src        # 64-bit fix
 python patches/patch_bitmap_crash.py flow-src        # worm-chase crash
 python patches/restore_teleporter.py flow-src        # Teleporter
 python patches/patch_gpu_canvas.py   flow-src        # GPU rendering
-python patches/patch_widescreen.py   flow-src        # fill 20:9 screens
-# v1.2.6 instead: patch_bitmap_crash, unlock_all_levels, patch_gpu_canvas, patch_widescreen
+python patches/patch_widescreen.py   flow-src        # wider window, draw under the camera cut-out
+python patches/patch_letterbox.py    flow-src        # centred 2:1 box (keeps proportions sane)
+python patches/patch_accumulus_monitor.py flow-src   # Accumulus monitor text
+python patches/patch_puppet_shoulders.py  flow-src   # aliens' floating arms
+python patches/patch_frame_pacing.py flow-src        # 1.2.6 menu speed (no-op on 1.2.3)
+# v1.2.6 instead: patch_bitmap_crash, unlock_all_levels, patch_gpu_canvas, then the same five
 
 rm -rf flow-src/build                                 # wipe apktool's cache (important!)
 apktool b flow-src -o flow-patched.apk
@@ -89,6 +96,9 @@ adb install -r --bypass-low-target-sdk-block flow-patched-aligned-debugSigned.ap
 ```
 
 Full details and gotchas: **[docs/BUILD.md](docs/BUILD.md)**.
+
+> **OnePlus / ColorOS:** switch FLOW on under *Settings > Display & brightness > More display
+> settings > Full-screen apps*, otherwise the phone forces 16:9 whatever the app asks for.
 
 ---
 
@@ -103,7 +113,8 @@ RE-FLOW/
 ├── docs/
 │   ├── TELEPORTER.md       ← how the lost Teleporter level was rebuilt
 │   ├── GPU-RENDERING.md    ← software → GPU canvas, the lag fix
-│   ├── WIDESCREEN.md       ← removing the letterbox on 20:9 phones
+│   ├── WIDESCREEN.md       ← wide screens: window, cut-out, the 2:1 box
+│   ├── ORIGINAL-BUGS.md    ← floating arms, Accumulus monitor, 1.2.6 menu speed
 │   ├── BUILD.md            ← toolchain, rebuild, signing, install, common errors
 │   ├── 64BIT-FIX.md        ← the 32-bit loader-stub crack (1.2.3)
 │   ├── BITMAP-CRASH.md     ← the worm-chase "free'd bitmap" race & fix
@@ -114,7 +125,11 @@ RE-FLOW/
 │   ├── patch_bitmap_crash.py   ← neutralises Bitmap.recycle() + adds a draw guard
 │   ├── restore_teleporter.py   ← 🎉 restores the Teleporter level (1.2.3)
 │   ├── patch_gpu_canvas.py     ← GPU rendering (both builds)
-│   ├── patch_widescreen.py     ← fill modern wide screens (both builds)
+│   ├── patch_widescreen.py     ← wider window + camera cut-out (both builds)
+│   ├── patch_letterbox.py      ← draws the game in a centred 2:1 box (both)
+│   ├── patch_accumulus_monitor.py ← Accumulus monitor perspective (both)
+│   ├── patch_puppet_shoulders.py  ← aliens' floating arms (both)
+│   ├── patch_frame_pacing.py   ← 1.2.6 menus at 60 fps
 │   ├── unlock_all_levels.py    ← all levels free + unlimited coins (1.2.6)
 │   ├── teleporter/             ← rebuilt Step1 song, chart and goal classes
 │   └── SMALI_PATCHES.md        ← every smali edit, before/after

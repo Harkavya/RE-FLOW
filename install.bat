@@ -74,11 +74,19 @@ for %%F in ("input\*.apk") do (
             %PY% patches\restore_teleporter.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] Teleporter restore failed & goto :end_fail)
             %PY% patches\patch_gpu_canvas.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] GPU patch failed & goto :end_fail)
             %PY% patches\patch_widescreen.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] widescreen patch failed & goto :end_fail)
+            %PY% patches\patch_letterbox.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] 2:1 box patch failed & goto :end_fail)
+            %PY% patches\patch_accumulus_monitor.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] Accumulus monitor patch failed & goto :end_fail)
+            %PY% patches\patch_puppet_shoulders.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] alien arm patch failed & goto :end_fail)
+            %PY% patches\patch_frame_pacing.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] menu speed patch failed & goto :end_fail)
         ) else (
             %PY% patches\patch_bitmap_crash.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] crash-fix patch failed & goto :end_fail)
             %PY% patches\unlock_all_levels.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] unlock/coins patch failed & goto :end_fail)
             %PY% patches\patch_gpu_canvas.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] GPU patch failed & goto :end_fail)
             %PY% patches\patch_widescreen.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] widescreen patch failed & goto :end_fail)
+            %PY% patches\patch_letterbox.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] 2:1 box patch failed & goto :end_fail)
+            %PY% patches\patch_accumulus_monitor.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] Accumulus monitor patch failed & goto :end_fail)
+            %PY% patches\patch_puppet_shoulders.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] alien arm patch failed & goto :end_fail)
+            %PY% patches\patch_frame_pacing.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] menu speed patch failed & goto :end_fail)
         )
 
         echo  [3/4] Building...

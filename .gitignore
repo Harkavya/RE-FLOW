@@ -31,3 +31,5 @@ tele*.txt
 input/
 output/
 work/
+__pycache__/
+*.pyc

@@ -1,48 +1,87 @@
-# Widescreen (both builds)
+# Wide screens (both builds)
 
-> **Status: 🧪 new.** The patch is in both builds' installer pipeline, but no
-> on-device playthrough has been logged yet. Please report any level that looks wrong
-> at the edges.
+> **Status: ✅ tested on a OnePlus 13 (3168×1440, ColorOS / Android 16).** The game
+> fills the window up to 2:1, draws under the camera cut-out, and sits in a centred 2:1
+> box with clean black bars on wider screens.
 
-Automated by [`patches/patch_widescreen.py`](../patches/patch_widescreen.py).
+Two patches, run in this order:
 
-## The problem
+1. [`patches/patch_widescreen.py`](../patches/patch_widescreen.py): gets the game a
+   wider window (manifest and theme).
+2. [`patches/patch_letterbox.py`](../patches/patch_letterbox.py): draws the game in a
+   centred 2:1 box when the window is wider than that.
 
-On a modern 20:9 phone (2.2:1), FLOW runs letterboxed, with black bars on both sides.
-That isn't the game's choice. Apps that target Android 4.x (FLOW's targetSdk is 16/17)
-get a **maximum aspect ratio of about 1.86:1** from Android unless their manifest says
-otherwise. Logcat on the OnePlus 13 shows `maxAspectRatio: 1.86`.
+## 1. Getting a wider window
 
-## Why the game can handle it
+Apps that target Android 4.x (FLOW's targetSdk is 16/17) get a **maximum aspect ratio
+of about 1.86:1** unless their manifest says otherwise. On a 20:9 phone that means
+16:9-ish letterboxing.
 
-- **Resolution-independent engine.** The view's `onDraw` (`spaceware/b/o` in 1.2.3)
-  re-reads `getWidth()`/`getHeight()` every frame. It scales the scene by the
-  **shorter** side and centres it, so a wider window shows more of the scene to the
-  left and right instead of stretching anything.
-- **Wide backgrounds.** Scenery is authored at **2.67:1** (for example `bg_bank`
-  960×360, `bg_village` 1920×720), which is wider than any current phone.
-
-## The patch
-
-This is a manifest-only change: no code, nothing else in the game is touched.
+`patch_widescreen.py` changes the manifest:
 
 ```xml
 <application ...>
-    <meta-data android:name="android.max_aspect" android:value="2.5"/>
-    <activity android:name="spaceware.monkey.flow....FlowActivity" ... android:maxAspectRatio="2.5"/>
+    <meta-data android:name="android.max_aspect" android:value="2.0"/>
+    <activity android:name="spaceware.monkey.flow....FlowActivity" ...
+              android:maxAspectRatio="2.0" android:theme="@style/ReflowFullscreen"/>
 ```
 
-The `android.max_aspect` meta-data is what Android reads for pre-API-26 apps.
-`maxAspectRatio` is the API 26+ form. 2.5:1 covers 20:9, 21:9 and similar phones. The
-ad SDK activities are left alone.
+The ad SDK activities are left alone. The game activities also get a small theme of
+their own: the same stock fullscreen theme, plus these items in `res/values-v28`:
 
-## Things to watch for when testing
+- `windowLayoutInDisplayCutoutMode=shortEdges`, so the window covers the camera
+  cut-out instead of Android blacking that side out.
+- `windowTranslucentStatus` and `windowTranslucentNavigation` = true. For an old app
+  these mean "lay content out edge to edge". Without them the window covers the
+  cut-out, but the game's SurfaceView is still padded 160 px away from it.
 
-| Possible issue | Why | Fix if it happens |
-|---|---|---|
-| Props or effects bunched in the middle, or gaps at the edges in a specific level | some levels may place things using hard-coded or 16:9 assumptions | per-level smali fix |
-| A thin bar on the camera side | Android's default cutout handling for fullscreen apps | optional: a theme change to draw under the cutout |
-| UI too close to curved edges | corner-anchored HUD now sits at the real screen edge | inset tweak if needed |
+### OnePlus / ColorOS: one manual switch
 
-**Fallback without patching:** some phones (OnePlus/ColorOS included) have a per-app
-"full screen" or aspect-ratio setting under Display settings that has the same effect.
+ColorOS overrides the manifest with a per-app list. Turn FLOW on under **Settings >
+Display & brightness > More display settings > Full-screen apps**. Writing the
+underlying `key_display_*_local_apps` settings over adb does not take effect.
+
+With the switch on, ColorOS gives the app the **whole** screen and ignores
+`maxAspectRatio`. With it off, the app gets 16:9. There is no in-between, which is why
+part 2 exists.
+
+## 2. The centred 2:1 box
+
+### Why not just fill 20:9?
+
+The engine scales scenes by the screen's short side, and the backgrounds are 2.67:1,
+so scenes alone would be fine. But much of FLOW's UI is sized **from the width**: the
+pads, menus, the planet map, story text and character sizes. Across about 150 width
+reads, the game mixes width, height and the long side in several different ways. At
+full 20:9 width everything is zoomed in by width / (16/9 × height), about 24% on a
+3168×1440 phone. The bottom story text runs off-screen and the planets clip.
+
+Capping individual size reads was tried and abandoned: it broke the proportions
+(stretched arms, misplaced text). At 2:1 the zoom drops to about 12%, which looks
+right.
+
+### What `patch_letterbox.py` does
+
+The margin is m = max(0, (width − 2 × height) / 2), so a 3168×1440 screen gets a
+2880×1440 box with 144 px bars.
+
+| Where | Change |
+|---|---|
+| Game view `onDraw` / `setSceneSize` | stored widths become width − 2m |
+| Layout code that reads the view's width (pads, menus, …) | gets the box width too. Two calls keep the full width: a slide-in animation and a debug string |
+| Draw thread | `save()`, `translate(m, 0)`, `clipRect(box)` around `view.onDraw(canvas)`, then `restoreToCount` |
+| `Activity.onTouchEvent` (both activity classes) | touches shifted by (view x in window + m) before the game sees them, and shifted back after |
+| `Canvas.setMatrix(M)` on a canvas the game was handed | becomes `Canvas.concat(M)`. With an identity canvas the result is the same, and with the box's shift it keeps mirrored aliens and the tilted Accumulus text inside the box |
+
+On a screen 2:1 or narrower, m = 0 and nothing changes. The camera hole and rounded
+corners fall inside the bars, so the HUD needs no corner handling.
+
+## Things tried and dropped
+
+- **Manifest only, at 2.5:1.** No effect on ColorOS until the Full-screen apps switch
+  was on. With it on: full width, but 24% zoom.
+- **Safe-area margins** (shrink the layout away from the cut-out and corners). Scenes
+  drawn as a box exactly as wide as the game area left black strips at the edges.
+- **HUD-only corner inset.** Moved the score text but not the energy bar or beat boxes,
+  which take their position from other elements.
+- **Capping the long side / layout heights at 16:9.** Broke character proportions.

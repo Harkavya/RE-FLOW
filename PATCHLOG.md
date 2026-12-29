@@ -265,11 +265,73 @@ size every frame, scales the scene by the shorter side and centres it. The backg
 authored at 2.67:1, wider than any phone.
 
 ### Fix
-Declare `android.max_aspect` = 2.5 plus `android:maxAspectRatio="2.5"` on the game
-activities. See [docs/WIDESCREEN.md](docs/WIDESCREEN.md).
+Two stages (see [docs/WIDESCREEN.md](docs/WIDESCREEN.md)):
 
-**Status:** 🧪 new; awaiting an on-device playthrough. Individual levels may still need
-fixes if they position things by raw screen width.
+1. **Window.** Declare `android.max_aspect` / `android:maxAspectRatio` = 2.0, and give the
+   game activities a theme with `windowLayoutInDisplayCutoutMode=shortEdges` and
+   translucent status/navigation, so the view goes edge to edge under the camera cut-out.
+   On ColorOS the manifest is ignored until FLOW is switched on under *Full-screen apps*.
+   ColorOS then gives the whole screen regardless of `maxAspectRatio`.
+2. **2:1 box.** At full 20:9 width the game's UI zoomed in by about 24%, because pads,
+   menus, text and characters are sized from the width. `patch_letterbox.py` draws the
+   game in a centred 2:1 box: layout gets the box width, the draw thread translates and
+   clips, touches are shifted, and `setMatrix` becomes `concat`.
+
+Dropped on the way: safe-area margins (black strips in box-drawn scenes), a HUD-only corner
+inset (the energy bar didn't follow), and capping size reads at 16:9 (broke proportions).
+
+**Status:** ✅ tested on device, both builds.
+
+---
+
+## 11. [both] Aliens' floating arms (original Spaceware bug)
+
+### Symptom
+On aliens with shoulder balls (the teal alien, Dr. FLOW…) the shoulders float beside the
+spine and the arms start in mid-air. Seen on every modern phone, with or without patches.
+
+### Diagnosis
+In the puppet pose (`monkey/b/a.a(k,FFF)`), the sideways shoulder/hip offset is computed
+as `sin/cos × scale × B`, then goes through the model→screen transform, which scales it
+again. The offset grows with scale², and each character's scale is
+sceneWidth × sizeFactor. Confirmed at runtime: scale 432 = 2880 × 0.15 for Dr. FLOW,
+identical in both builds.
+
+### Fix
+Freeze the extra factor at its value on an 800 px wide scene: `scale × 800 / sceneWidth`
+(`patch_puppet_shoulders.py`). Multiplying by 1 hid Dr. FLOW's arms in his coat, and 1280
+still left a gap. See [docs/ORIGINAL-BUGS.md](docs/ORIGINAL-BUGS.md).
+
+---
+
+## 12. [both] Accumulus monitor text off-screen (original Spaceware bug)
+
+### Symptom
+In *Le Big F\*\*kup Of Accumulus* the tilted monitor messages run off the right edge.
+
+### Diagnosis
+The perspective matrix uses a fixed −0.0011 per pixel. That suits a ~144 px panel on an
+800 px phone (far edge ×1.2), but on a ~520 px panel the far edge is ×2.3.
+
+### Fix
+Perspective = −0.1584 / panelWidth (`patch_accumulus_monitor.py`).
+
+---
+
+## 13. [1.2.6] Menus at double speed
+
+### Symptom
+Planets, shooting stars, ships and menu bobbing all run 2× fast in 1.2.6 only.
+
+### Diagnosis
+Frame-stepped menu animations relied on the `sleepTime` throttle (5 ms) plus slow software
+rendering to land near 60 fps. With GPU rendering the menus measured 122 fps at 120 Hz.
+DLX's menus are time-based.
+
+### Fix
+`sleep(sleepTime)` → `ReflowFramePacer.sleep(sleepTime)`: sleep for the longer of
+`sleepTime` and the rest of a 1/60 s frame (`patch_frame_pacing.py`). Levels set
+`sleepTime` to 0, so they keep the full refresh rate.
 
 ---
 
@@ -286,4 +348,7 @@ fixes if they position things by raw screen width.
 | 7 | 1.2.6 | "5 coins then network-error limbo" | ✅ unlimited coins, no server calls |
 | 8 | 1.2.3 | **Teleporter level rebuilt** (song, chart, constructor, goal) | ✅ playable |
 | 9 | both | software-canvas lag at 1440p | ✅ GPU rendering |
-| 10 | both | letterboxed on 20:9 screens | 🧪 widescreen manifest patch (testing) |
+| 10 | both | letterboxed / zoomed on 20:9 screens | ✅ wider window + centred 2:1 box |
+| 11 | both | aliens' floating arms | ✅ shoulder/hip double-scaling fixed |
+| 12 | both | Accumulus monitor text off-screen | ✅ perspective scaled to panel |
+| 13 | 1.2.6 | menus at 2× speed | ✅ menus paced to 60 fps |

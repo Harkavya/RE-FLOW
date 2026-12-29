@@ -251,16 +251,57 @@ See [../docs/GPU-RENDERING.md](../docs/GPU-RENDERING.md).
 
 ## F. Widescreen (both builds) — automated by `patch_widescreen.py`
 
-A manifest-only change. Inside `<application>`:
+Manifest: `<meta-data android:name="android.max_aspect" android:value="2.0"/>` in
+`<application>`, and `android:maxAspectRatio="2.0"` plus `android:theme="@style/ReflowFullscreen"`
+(or `ReflowFullscreenNoTitle`) on the game's own activities. `res/values-v28/styles.xml`:
 
 ```xml
-<meta-data android:name="android.max_aspect" android:value="2.5"/>
+<style name="ReflowFullscreen" parent="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+    <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    <item name="android:windowTranslucentStatus">true</item>
+    <item name="android:windowTranslucentNavigation">true</item>
+</style>
 ```
 
-and on each of the game's own `<activity>` tags (not the ad SDK ones):
+## G. Centred 2:1 box (both builds) — automated by `patch_letterbox.py`
 
-```xml
-android:maxAspectRatio="2.5"
+New class `spaceware/reflow/Letterbox` (margin m = max(0, (w − 2h)/2)).
+
+- Game view (`b/o` or `c/o`): after each `getWidth()` that's stored for layout,
+  `invoke-static {p0, vN}, Letterbox->safeW(View;I)I`.
+- External layout reads of the view's width: `safeW(View,I)`. When the width overwrote
+  the view register, `safeWi(I)` is used instead.
+- Draw thread (`b/r` / `c/r`): `Letterbox->begin(Canvas,View)` before `view.onDraw(canvas)`
+  and `Letterbox->end(Canvas)` after (save, translate, clip / restoreToCount).
+- `Activity.onTouchEvent` in `monkey/a/g` and `monkey/flow/e`: renamed to
+  `reflowTouch_*`, wrapped by a new `onTouchEvent` that calls `Letterbox->touch(event, true/false)`.
+- `invoke-virtual {pN, vM}, Canvas->setMatrix(Matrix)` → `Canvas->concat(Matrix)`.
+
+## H. Accumulus monitor (both) — automated by `patch_accumulus_monitor.py`
+
+In `g/c/cy` (1.2.3) / `g/c/dl` (1.2.6):
+
+```smali
+# before
+const v7, -0x456fd220    # -0.0011f
+# after
+const v7, -0x41ddcc64    # -0.1584f
+div-float/2addr v7, v2   # v2 = panel width (0.18 × scene width)
 ```
 
-See [../docs/WIDESCREEN.md](../docs/WIDESCREEN.md).
+## I. Puppet shoulders / hips (both) — automated by `patch_puppet_shoulders.py`
+
+In `monkey/b/a.a(Lspaceware/monkey/b/k;FFF)V`, four times (shoulders sin/cos, hips sin/cos):
+
+```smali
+# before
+move/from16 v0, p4                     # extra × scale
+# after
+invoke-static/range {p4 .. p4}, Lspaceware/monkey/flow/ReflowPuppet;->k(F)F
+move-result v0                         # scale × 800 / sceneWidth
+```
+
+## J. 1.2.6 menu frame pacing — automated by `patch_frame_pacing.py`
+
+In `c/r.run()`, both `int-to-long vA, vA` + `Thread.sleep(J)` after `iget vA, …->U:I`
+become `invoke-static {vA}, Lspaceware/reflow/ReflowFramePacer;->sleep(I)V`.
