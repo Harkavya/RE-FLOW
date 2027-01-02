@@ -12,7 +12,7 @@ What it does
   Settings > Drumming gets two swipe rows, saved in FLOW's own settings database;
   the one in use follows the connected audio device:
     Bluetooth      automatic: the delay Android reports for the output the game's
-                   own sounds play on, minus LEAD, asked once a second while the
+                   own sounds play on, minus LEAD, asked every 2 s while the
                    game is open, plus a -150..+150 ms fine-tune
     Speaker/Wired  a fixed -100..+400 ms
   AudioManager.getOutputLatency() is not usable for this: it answers for the
@@ -20,7 +20,9 @@ What it does
   plays on the primary one (281 ms). So an idle AudioTrack is opened the way
   SoundPool opens its own, and asked instead. LEAD is the difference between that
   report and the offset that felt right by ear on the same phone (240 ms).
-  If Android gives no usable answer (outside 40..900 ms) the last good one is
+  The report follows the sound: while scrcpy forwards it to a PC, Bluetooth is
+  still connected but the delay is small, and so is the offset.
+  If Android gives no usable answer (0 or over 940 ms) the last good one is
   kept; before the first one, 240 ms. Changes are logged as "ReflowAudio".
 
   The judge then works on a clock that runs "offset" ms behind:
@@ -29,6 +31,9 @@ What it does
     - a tap is matched against the pattern that was playing at that earlier
       moment, so notes at the end of a bar are not lost when the engine has
       already moved on to the next one
+  The notes on screen follow along: the cards, the white flash and the number on a
+  pad come "offset" ms later, so a card lands when its beat is heard and when a tap
+  on it is perfect. Drum sounds the game plays itself are not delayed.
   The pad's own tap time is left alone (it also drives the pad animation and the
   flam / roll detection). With an offset of 0 every helper returns exactly what
   the original code used.
@@ -70,9 +75,6 @@ AUDIO = r""".class public final Lspaceware/monkey/flow/ReflowAudio;
 .field public static volatile auto:I = 0xf0
 
 .field public static volatile msBt:I
-
-# goes up whenever the audio device changes, so ReflowLatency reopens its track
-.field public static volatile routes:I
 
 .field public static volatile msOut:I
 
@@ -171,7 +173,16 @@ AUDIO = r""".class public final Lspaceware/monkey/flow/ReflowAudio;
 
     sget v0, Lspaceware/monkey/flow/ReflowAudio;->auto:I
 
-    if-eq p0, v0, :cond_same
+    sub-int v0, p0, v0
+
+    invoke-static {v0}, Ljava/lang/Math;->abs(I)I
+
+    move-result v0
+
+    # ignore small wobbles, they would make the cards jitter
+    const/16 v1, 0x8
+
+    if-lt v0, v1, :cond_same
 
     sput p0, Lspaceware/monkey/flow/ReflowAudio;->auto:I
 
@@ -214,12 +225,6 @@ AUDIO = r""".class public final Lspaceware/monkey/flow/ReflowAudio;
     move-result v0
 
     sput-boolean v0, Lspaceware/monkey/flow/ReflowAudio;->bt:Z
-
-    sget v0, Lspaceware/monkey/flow/ReflowAudio;->routes:I
-
-    add-int/lit8 v0, v0, 0x1
-
-    sput v0, Lspaceware/monkey/flow/ReflowAudio;->routes:I
 
     invoke-static {}, Lspaceware/monkey/flow/ReflowAudio;->apply()V
 
@@ -340,22 +345,10 @@ AUDIO = r""".class public final Lspaceware/monkey/flow/ReflowAudio;
     return-wide v0
 .end method
 
-# the song step that was next at that moment (original: the clock's own counter)
-.method public static step(Lspaceware/monkey/flow/g/h;Lspaceware/monkey/flow/d/h;)I
-    .locals 5
+# the song step that was next at a moment (the clock counts steps the same way)
+.method public static stepAt(Lspaceware/monkey/flow/g/h;J)I
+    .locals 6
 
-    sget v0, Lspaceware/monkey/flow/ReflowAudio;->off:I
-
-    if-nez v0, :cond_shift
-
-    :cond_raw
-    invoke-virtual {p0}, Lspaceware/monkey/flow/g/h;->d()I
-
-    move-result v0
-
-    return v0
-
-    :cond_shift
     invoke-virtual {p0}, Lspaceware/monkey/flow/g/h;->c()F
 
     move-result v4
@@ -364,19 +357,18 @@ AUDIO = r""".class public final Lspaceware/monkey/flow/ReflowAudio;
 
     cmpg-float v1, v4, v0
 
-    if-lez v1, :cond_raw
+    if-gtz v1, :cond_run
 
+    return v0
+
+    :cond_run
     invoke-virtual {p0, v0}, Lspaceware/monkey/flow/g/h;->b(I)J
 
     move-result-wide v0
 
-    invoke-static {p1}, Lspaceware/monkey/flow/ReflowAudio;->tap(Lspaceware/monkey/flow/d/h;)J
+    sub-long v0, p1, v0
 
-    move-result-wide v2
-
-    sub-long/2addr v2, v0
-
-    long-to-double v0, v2
+    long-to-double v0, v0
 
     float-to-double v2, v4
 
@@ -395,11 +387,7 @@ AUDIO = r""".class public final Lspaceware/monkey/flow/ReflowAudio;
 
     move-result-wide v1
 
-    invoke-static {p1}, Lspaceware/monkey/flow/ReflowAudio;->tap(Lspaceware/monkey/flow/d/h;)J
-
-    move-result-wide v3
-
-    cmp-long v1, v1, v3
+    cmp-long v1, v1, p1
 
     if-gtz v1, :cond_exact
 
@@ -415,11 +403,11 @@ AUDIO = r""".class public final Lspaceware/monkey/flow/ReflowAudio;
     return v0
 .end method
 
-# the pattern that was playing at that moment: the current one, the one before it
-# if the tap belongs before the current pattern's first step, or (negative offset)
-# the next one if the tap belongs after its first step
-.method public static cur(Lspaceware/monkey/flow/g/e;Lspaceware/monkey/flow/d/h;)Lspaceware/monkey/flow/@N@/a;
-    .locals 6
+# the pattern that was playing at a moment: the current one, the one before it if
+# that moment is before the current pattern's first step, or (negative offset) the
+# next one if it is after that one's first step
+.method public static patternAt(Lspaceware/monkey/flow/g/e;J)Lspaceware/monkey/flow/@N@/a;
+    .locals 4
 
     iget-object v0, p0, Lspaceware/monkey/flow/g/e;->a:Lspaceware/monkey/flow/@N@/a;
 
@@ -445,21 +433,11 @@ AUDIO = r""".class public final Lspaceware/monkey/flow/ReflowAudio;
 
     if-ne v2, v3, :cond_cur
 
-    iget-object v2, p0, Lspaceware/monkey/flow/g/e;->b:Lspaceware/monkey/flow/g/a;
-
-    invoke-virtual {v2}, Lspaceware/monkey/flow/g/a;->u()Lspaceware/monkey/flow/g/h;
-
-    move-result-object v2
-
-    invoke-virtual {v2, v3}, Lspaceware/monkey/flow/g/h;->b(I)J
+    invoke-static {p0, v3}, Lspaceware/monkey/flow/ReflowAudio;->start(Lspaceware/monkey/flow/g/e;I)J
 
     move-result-wide v2
 
-    invoke-static {p1}, Lspaceware/monkey/flow/ReflowAudio;->tap(Lspaceware/monkey/flow/d/h;)J
-
-    move-result-wide v4
-
-    cmp-long v2, v4, v2
+    cmp-long v2, p1, v2
 
     if-gez v2, :cond_cur
 
@@ -472,21 +450,11 @@ AUDIO = r""".class public final Lspaceware/monkey/flow/ReflowAudio;
 
     iget v3, v1, Lspaceware/monkey/flow/@N@/a;->a:I
 
-    iget-object v2, p0, Lspaceware/monkey/flow/g/e;->b:Lspaceware/monkey/flow/g/a;
-
-    invoke-virtual {v2}, Lspaceware/monkey/flow/g/a;->u()Lspaceware/monkey/flow/g/h;
-
-    move-result-object v2
-
-    invoke-virtual {v2, v3}, Lspaceware/monkey/flow/g/h;->b(I)J
+    invoke-static {p0, v3}, Lspaceware/monkey/flow/ReflowAudio;->start(Lspaceware/monkey/flow/g/e;I)J
 
     move-result-wide v2
 
-    invoke-static {p1}, Lspaceware/monkey/flow/ReflowAudio;->tap(Lspaceware/monkey/flow/d/h;)J
-
-    move-result-wide v4
-
-    cmp-long v2, v4, v2
+    cmp-long v2, p1, v2
 
     if-ltz v2, :cond_cur
 
@@ -495,6 +463,245 @@ AUDIO = r""".class public final Lspaceware/monkey/flow/ReflowAudio;
     :cond_cur
     return-object v0
 .end method
+
+.method private static start(Lspaceware/monkey/flow/g/e;I)J
+    .locals 2
+
+    iget-object v0, p0, Lspaceware/monkey/flow/g/e;->b:Lspaceware/monkey/flow/g/a;
+
+    invoke-virtual {v0}, Lspaceware/monkey/flow/g/a;->u()Lspaceware/monkey/flow/g/h;
+
+    move-result-object v0
+
+    invoke-virtual {v0, p1}, Lspaceware/monkey/flow/g/h;->b(I)J
+
+    move-result-wide v0
+
+    return-wide v0
+.end method
+
+# the same two for a tap; with an offset of 0, exactly what the original code read
+.method public static step(Lspaceware/monkey/flow/g/h;Lspaceware/monkey/flow/d/h;)I
+    .locals 2
+
+    sget v0, Lspaceware/monkey/flow/ReflowAudio;->off:I
+
+    if-nez v0, :cond_shift
+
+    invoke-virtual {p0}, Lspaceware/monkey/flow/g/h;->d()I
+
+    move-result v0
+
+    return v0
+
+    :cond_shift
+    invoke-static {p1}, Lspaceware/monkey/flow/ReflowAudio;->tap(Lspaceware/monkey/flow/d/h;)J
+
+    move-result-wide v0
+
+    invoke-static {p0, v0, v1}, Lspaceware/monkey/flow/ReflowAudio;->stepAt(Lspaceware/monkey/flow/g/h;J)I
+
+    move-result v0
+
+    return v0
+.end method
+
+.method public static cur(Lspaceware/monkey/flow/g/e;Lspaceware/monkey/flow/d/h;)Lspaceware/monkey/flow/@N@/a;
+    .locals 2
+
+    invoke-static {p1}, Lspaceware/monkey/flow/ReflowAudio;->tap(Lspaceware/monkey/flow/d/h;)J
+
+    move-result-wide v0
+
+    invoke-static {p0, v0, v1}, Lspaceware/monkey/flow/ReflowAudio;->patternAt(Lspaceware/monkey/flow/g/e;J)Lspaceware/monkey/flow/@N@/a;
+
+    move-result-object v0
+
+    return-object v0
+.end method
+"""
+
+CUE = r""".class public final Lspaceware/monkey/flow/ReflowCue;
+.super Ljava/lang/Object;
+.implements Ljava/lang/Runnable;
+.source "ReflowCue.java"
+
+# RE-FLOW (patch_audio_offset.py): the notes on screen follow the same offset as
+# the judge. FLOW is played by the cards, so a card has to land when its beat is
+# heard and when a tap on it counts as perfect.
+
+
+# instance fields
+.field private final kit:Lspaceware/monkey/flow/d/j;
+
+.field private final pads:[Lspaceware/monkey/flow/d/h;
+
+.field private final text:Ljava/lang/String;
+
+
+# direct methods
+.method private constructor <init>(Lspaceware/monkey/flow/d/j;[Lspaceware/monkey/flow/d/h;Ljava/lang/String;)V
+    .locals 0
+
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    iput-object p1, p0, Lspaceware/monkey/flow/ReflowCue;->kit:Lspaceware/monkey/flow/d/j;
+
+    iput-object p2, p0, Lspaceware/monkey/flow/ReflowCue;->pads:[Lspaceware/monkey/flow/d/h;
+
+    iput-object p3, p0, Lspaceware/monkey/flow/ReflowCue;->text:Ljava/lang/String;
+
+    return-void
+.end method
+
+# a note's moment has come: play its drum now, show it "offset" ms later
+.method public static cue(Lspaceware/monkey/flow/d/j;[Lspaceware/monkey/flow/d/h;ZLjava/lang/String;)V
+    .locals 6
+
+    sget v5, Lspaceware/monkey/flow/ReflowAudio;->off:I
+
+    if-gtz v5, :cond_later
+
+    invoke-virtual {p0, p1, p2, p3}, Lspaceware/monkey/flow/d/j;->a([Lspaceware/monkey/flow/d/h;ZLjava/lang/String;)V
+
+    return-void
+
+    :cond_later
+    if-eqz p2, :cond_show
+
+    const/4 v0, 0x0
+
+    :goto_pad
+    array-length v1, p1
+
+    if-ge v0, v1, :cond_show
+
+    aget-object v1, p1, v0
+
+    if-eqz v1, :cond_next
+
+    sget-object v2, Lspaceware/monkey/a/f;->a:Lspaceware/monkey/a/f;
+
+    iget-object v2, v2, Lspaceware/monkey/a/f;->e:Lspaceware/monkey/a/j;
+
+    iget v3, v1, Lspaceware/monkey/flow/d/h;->d:I
+
+    iget v1, v1, Lspaceware/monkey/flow/d/h;->e:F
+
+    const/high16 v4, 0x3f000000    # 0.5f
+
+    mul-float/2addr v1, v4
+
+    invoke-virtual {v2, v3, v1}, Lspaceware/monkey/a/j;->a(IF)I
+
+    :cond_next
+    add-int/lit8 v0, v0, 0x1
+
+    goto :goto_pad
+
+    :cond_show
+    new-instance v0, Lspaceware/monkey/flow/ReflowCue;
+
+    invoke-direct {v0, p0, p1, p3}, Lspaceware/monkey/flow/ReflowCue;-><init>(Lspaceware/monkey/flow/d/j;[Lspaceware/monkey/flow/d/h;Ljava/lang/String;)V
+
+    new-instance v1, Landroid/os/Handler;
+
+    invoke-static {}, Landroid/os/Looper;->getMainLooper()Landroid/os/Looper;
+
+    move-result-object v2
+
+    invoke-direct {v1, v2}, Landroid/os/Handler;-><init>(Landroid/os/Looper;)V
+
+    int-to-long v2, v5
+
+    invoke-virtual {v1, v0, v2, v3}, Landroid/os/Handler;->postDelayed(Ljava/lang/Runnable;J)Z
+
+    return-void
+.end method
+
+# for the card renderer: what the judge calls "now"
+.method public static now()J
+    .locals 2
+
+    invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
+
+    move-result-wide v0
+
+    invoke-static {v0, v1}, Lspaceware/monkey/flow/ReflowAudio;->shift(J)J
+
+    move-result-wide v0
+
+    return-wide v0
+.end method
+
+.method public static pattern(Lspaceware/monkey/flow/g/e;)Lspaceware/monkey/flow/@N@/a;
+    .locals 2
+
+    invoke-static {}, Lspaceware/monkey/flow/ReflowCue;->now()J
+
+    move-result-wide v0
+
+    invoke-static {p0, v0, v1}, Lspaceware/monkey/flow/ReflowAudio;->patternAt(Lspaceware/monkey/flow/g/e;J)Lspaceware/monkey/flow/@N@/a;
+
+    move-result-object v0
+
+    return-object v0
+.end method
+
+# step within the bar (16 steps)
+.method public static step(Lspaceware/monkey/flow/g/h;)I
+    .locals 2
+
+    sget v0, Lspaceware/monkey/flow/ReflowAudio;->off:I
+
+    if-nez v0, :cond_shift
+
+    invoke-virtual {p0}, Lspaceware/monkey/flow/g/h;->e()I
+
+    move-result v0
+
+    return v0
+
+    :cond_shift
+    invoke-static {}, Lspaceware/monkey/flow/ReflowCue;->now()J
+
+    move-result-wide v0
+
+    invoke-static {p0, v0, v1}, Lspaceware/monkey/flow/ReflowAudio;->stepAt(Lspaceware/monkey/flow/g/h;J)I
+
+    move-result v0
+
+    rem-int/lit8 v0, v0, 0x10
+
+    return v0
+.end method
+
+
+# virtual methods
+.method public run()V
+    .locals 4
+
+    :try_start
+    iget-object v0, p0, Lspaceware/monkey/flow/ReflowCue;->kit:Lspaceware/monkey/flow/d/j;
+
+    iget-object v1, p0, Lspaceware/monkey/flow/ReflowCue;->pads:[Lspaceware/monkey/flow/d/h;
+
+    const/4 v2, 0x0
+
+    iget-object v3, p0, Lspaceware/monkey/flow/ReflowCue;->text:Ljava/lang/String;
+
+    invoke-virtual {v0, v1, v2, v3}, Lspaceware/monkey/flow/d/j;->a([Lspaceware/monkey/flow/d/h;ZLjava/lang/String;)V
+    :try_end
+    .catch Ljava/lang/RuntimeException; {:try_start .. :try_end} :catch_gone
+
+    return-void
+
+    # the level was closed in the meantime
+    :catch_gone
+    move-exception v0
+
+    return-void
+.end method
 """
 
 LATENCY = r""".class public final Lspaceware/monkey/flow/ReflowLatency;
@@ -502,7 +709,7 @@ LATENCY = r""".class public final Lspaceware/monkey/flow/ReflowLatency;
 .source "ReflowLatency.java"
 
 # RE-FLOW (patch_audio_offset.py): while the game is open and Bluetooth is
-# connected, ask Android once a second how late the game's own sounds are heard.
+# connected, ask Android every 2 seconds how late the game's own sounds are heard.
 
 
 # static fields
@@ -610,10 +817,8 @@ LATENCY = r""".class public final Lspaceware/monkey/flow/ReflowLatency;
 .method public run()V
     .locals 10
 
-    # v0 track, v1 route it was opened on, v8 last report, v9 getLatency()
+    # v0 track, v8 last report, v9 getLatency()
     const/4 v0, 0x0
-
-    const/4 v1, -0x1
 
     const/4 v8, -0x1
 
@@ -639,22 +844,12 @@ LATENCY = r""".class public final Lspaceware/monkey/flow/ReflowLatency;
 
     if-eqz v2, :cond_wait
 
-    sget v2, Lspaceware/monkey/flow/ReflowAudio;->routes:I
-
-    if-eq v2, v1, :cond_ask
-
-    move v1, v2
-
-    if-eqz v0, :cond_open
-
-    invoke-virtual {v0}, Landroid/media/AudioTrack;->release()V
-
-    :cond_open
+    # a new track every time: an idle one keeps answering for the output it was
+    # opened on, even after the sound has moved (e.g. to a PC through scrcpy)
     invoke-static {}, Lspaceware/monkey/flow/ReflowLatency;->open()Landroid/media/AudioTrack;
 
     move-result-object v0
 
-    :cond_ask
     const/4 v4, 0x0
 
     new-array v5, v4, [Ljava/lang/Object;
@@ -684,6 +879,10 @@ LATENCY = r""".class public final Lspaceware/monkey/flow/ReflowLatency;
 
     sub-int/2addr v2, v3
 
+    invoke-virtual {v0}, Landroid/media/AudioTrack;->release()V
+
+    const/4 v0, 0x0
+
     if-eq v2, v8, :cond_wait
 
     move v8, v2
@@ -704,11 +903,15 @@ LATENCY = r""".class public final Lspaceware/monkey/flow/ReflowLatency;
 
     invoke-static {v4, v3}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
 
+    if-lez v2, :cond_wait
+
     add-int/lit8 v2, v2, -@LEAD@
 
-    const/16 v3, 0x28
+    const/4 v3, 0x0
 
-    if-lt v2, v3, :cond_wait
+    invoke-static {v2, v3}, Ljava/lang/Math;->max(II)I
+
+    move-result v2
 
     const/16 v3, 0x384
 
@@ -717,7 +920,7 @@ LATENCY = r""".class public final Lspaceware/monkey/flow/ReflowLatency;
     invoke-static {v2}, Lspaceware/monkey/flow/ReflowAudio;->report(I)V
 
     :cond_wait
-    const-wide/16 v2, 0x3e8
+    const-wide/16 v2, 0x7d0
 
     invoke-static {v2, v3}, Ljava/lang/Thread;->sleep(J)V
 
@@ -1127,6 +1330,7 @@ def main(root):
             todo.append((p, text, False, "helper %s written" % name))
 
     helper("ReflowAudio", AUDIO)
+    helper("ReflowCue", CUE)
     helper("ReflowLatency", LATENCY)
     helper("ReflowAudioWatcher", WATCHER)
     helper("ReflowAudioRow", ROW)
@@ -1207,6 +1411,34 @@ def main(root):
             return swap(body, TAP, tap, 2, "extra-hit bonus tap time")
         s = in_method(s, ".method public c(%s%s)V" % (PAT, PAD), bonus)
         todo.append((p, s, cr, "extra-hit bonus g/l uses the offset"))
+
+    # 3b. the notes on screen
+    Q = "Lspaceware/monkey/flow/ReflowCue;"
+    KIT = "Lspaceware/monkey/flow/d/j;"
+    SHOW = "([%sZLjava/lang/String;)V" % PAD
+    for name in ("e", "f"):
+        p = os.path.join(flow, "g", name + ".smali")
+        s, cr = next(((t[1], t[2]) for t in todo if t[0] == p), read(p))
+        if Q not in s:
+            s = swap(s, r"    invoke-virtual \{(v\d+), (v\d+), (v\d+), (v\d+)\}, " + re.escape(KIT + "->a" + SHOW) + "\n",
+                     r"    invoke-static {\1, \2, \3, \4}, " + Q + "->cue(" + KIT + SHOW[1:].replace("\\", "") + "\n",
+                     2, "note flash in g/" + name)
+            todo[:] = [t for t in todo if t[0] != p] + [(p, s, cr, next((t[3] for t in todo if t[0] == p), "")
+                                                         + "; " * any(t[0] == p for t in todo)
+                                                         + "g/%s: note flashes follow the offset" % name)]
+    p = os.path.join(flow, "d", "l.smali")
+    s, cr = read(p)
+    if Q not in s:
+        s = swap(s, r"    iget-object (v\d+), (v\d+), " + re.escape(E + "->a:" + PAT) + "\n",
+                 lambda m: "    invoke-static {%s}, %s->pattern(%s)%s\n\n    move-result-object %s\n"
+                 % (m.group(2), Q, E, PAT, m.group(1)), 1, "cards: pattern")
+        s = swap(s, r"    invoke-virtual \{(v\d+)\}, " + re.escape(CLOCK + "->e()I") + "\n",
+                 r"    invoke-static {\1}, " + Q + "->step(" + CLOCK + ")I\n", 1, "cards: step")
+        i = s.find("Ljava/lang/System;->currentTimeMillis()J\n")
+        if i < 0 or not re.match(r"Ljava/lang/System;->currentTimeMillis\(\)J\n\n    move-result-wide v(14|8)\n", s[i:i + 90]):
+            sys.exit("card clock not found - nothing written")
+        s = s[:i] + Q + "->now()J" + s[i + len("Ljava/lang/System;->currentTimeMillis()J"):]
+        todo.append((p, s, cr, "cards d/l follow the offset"))
 
     # 4. load on resume, stop on pause
     msg4 = ""

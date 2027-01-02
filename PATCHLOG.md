@@ -365,9 +365,9 @@ it is scheduled. The sounds are also untagged MP3s, so each starts with encoder 
 ### Fix
 `patch_audio_offset.py` and `patch_sound_padding.py`. See [docs/LATENCY.md](docs/LATENCY.md).
 
-**Status:** ✅ offset confirmed on device with AirPods at a fixed +240 ms, and drum kit
-dk1 without padding. 🧪 The live Bluetooth report and the other converted sounds are
-applied, on-device test pending.
+**Status:** 🧪 on-device test pending. The first version moved only the judge, not the
+cards, and compensated for AirPods even while scrcpy sent the sound to a PC; both are
+fixed.
 
 ---
 

@@ -42,7 +42,7 @@ Two builds were worked on — **v1.2.3 DLX** and **v1.2.6** — each with differ
 | Aliens' "dislocated, floating arms" (shoulders/hips scaled twice) | both | ✅ Fixed (original Spaceware bug, shows on any phone above ~800 px) | [docs/ORIGINAL-BUGS.md](docs/ORIGINAL-BUGS.md) |
 | *Le Big F\*\*kup Of Accumulus*: tilted monitor text runs off-screen | both | ✅ Fixed (perspective was a fixed per-pixel constant) | [docs/ORIGINAL-BUGS.md](docs/ORIGINAL-BUGS.md) |
 | Bluetooth headphones (AirPods…) don't count as headphones, so *Trip Drive* stays locked | both | ✅ Bluetooth audio now counts | [docs/ORIGINAL-BUGS.md](docs/ORIGINAL-BUGS.md) |
-| Bluetooth delay makes on-beat taps count as late | both | ✅ audio offset in Settings > Drumming; 🧪 follows Android's live delay report | [docs/LATENCY.md](docs/LATENCY.md) |
+| Bluetooth delay makes on-beat taps count as late | both | 🧪 audio offset in Settings > Drumming for judge and cards, follows Android's live delay report | [docs/LATENCY.md](docs/LATENCY.md) |
 | Every sound starts with MP3 padding (13 ms on the phone) | both | ✅ sounds converted without padding | [docs/LATENCY.md](docs/LATENCY.md) |
 | Sounds cut off at 16 kHz and clipped by the MP3 encoder | both | 🧪 faithful remaster, same timing and mix | [docs/SOUND-REMASTER.md](docs/SOUND-REMASTER.md) |
 | Menus run at 2× speed (planets, shooting stars, ships) | 1.2.6 | ✅ Menus held at 60 fps, levels keep full refresh rate | [docs/ORIGINAL-BUGS.md](docs/ORIGINAL-BUGS.md) |

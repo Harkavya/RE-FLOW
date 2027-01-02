@@ -20,8 +20,8 @@ Settings > Drumming has two rows. The active one follows the connected device.
 | Speaker/Wired | fixed, -100..+400 ms |
 
 The Bluetooth value is the delay Android reports for the output the game's own sounds
-play on, minus 40 ms. A thread asks once a second while the game is open. Answers outside
-40..900 ms are ignored and the last good one is kept (240 ms before the first). Each
+play on, minus 40 ms. A thread asks every 2 seconds while the game is open. Changes under
+8 ms are ignored; without a usable answer the last one is kept (240 ms before the first). Each
 change is logged: `adb logcat -s ReflowAudio`.
 
 - **Don't use `AudioManager.getOutputLatency(STREAM_MUSIC)`.** It answers for the slower
@@ -29,6 +29,9 @@ change is logged: `adb logcat -s ReflowAudio`.
   primary output (281 ms). The first version did this, and judged every hit about 110 ms
   off. Instead an idle `AudioTrack` is opened like `SoundPool`'s (44.1 kHz, low latency)
   and asked through the hidden `getLatency()`, minus its own buffer. Needs Android 8.
+- **Connected is not the same as playing.** While scrcpy forwards the sound to a PC, the
+  headphones stay connected but play nothing. The track is therefore opened anew for each
+  question, so the answer follows the output the sound really uses.
 - **The 40 ms** is the gap between that 281 and the offset that felt right by ear on the
   same phone (240). It is tuned on one phone; the fine-tune row covers the rest.
 
@@ -42,6 +45,10 @@ not enough:
 - **The pad's own tap time stays untouched**, because it also drives the pad animation
   and flam detection.
 
+The notes on screen follow the same offset (`ReflowCue`). FLOW is played by the cards, so
+moving only the judge made taps on a landing card count as early. Cards, white flash and
+the number on a pad now come *offset* ms later; drum sounds the game plays itself do not.
+
 Tested off-device by running both builds' judge code on a JVM with a virtual clock and a
 scripted player (100 runs, 4 tempos):
 
@@ -51,8 +58,12 @@ scripted player (100 runs, 4 tempos):
 | 200 ms late, offset 0 | 10,815 | 5,540 |
 | 200 ms late, offset +200 | 13,746 | 2,593 |
 
-**Not fixed by an offset:** you still hear your own drum hits late, and the pads flash
-before you hear the pattern.
+With a player who taps when the card lands, offsets of 0 to 400 ms give the same result
+as the unpatched game in 24 of 24 runs, in both builds, with no card, flash or drum sound
+off by a millisecond.
+
+**Not fixed by an offset:** you still hear your own drum hits late. Decorative beat
+animations (aliens, HUD beat counter) still run on the game's clock.
 
 ## MP3 padding (`patch_sound_padding.py`)
 
