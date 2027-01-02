@@ -20,8 +20,8 @@ Settings > Drumming has two rows. The active one follows the connected device.
 | Speaker/Wired | fixed, -100..+400 ms |
 
 The Bluetooth value is the delay Android reports for the output the game's own sounds
-play on, minus 40 ms. A thread asks every 2 seconds while the game is open. Changes under
-8 ms are ignored; without a usable answer the last one is kept (240 ms before the first). Each
+play on, minus 50 ms. A thread asks every 2 seconds while the game is open. Changes under
+8 ms are ignored; without a usable answer the last one is kept (230 ms before the first). Each
 change is logged: `adb logcat -s ReflowAudio`.
 
 - **Don't use `AudioManager.getOutputLatency(STREAM_MUSIC)`.** It answers for the slower
@@ -32,8 +32,8 @@ change is logged: `adb logcat -s ReflowAudio`.
 - **Connected is not the same as playing.** While scrcpy forwards the sound to a PC, the
   headphones stay connected but play nothing. The track is therefore opened anew for each
   question, so the answer follows the output the sound really uses.
-- **The 40 ms** is the gap between that 281 and the offset that felt right by ear on the
-  same phone (240). It is tuned on one phone; the fine-tune row covers the rest.
+- **The 50 ms** is the gap between that 281 and the offset that played right on the
+  same phone (about 230). It is tuned on one phone; the fine-tune row covers the rest.
 
 The judge then runs on a clock that is *offset* ms behind. Moving the tap time alone is
 not enough:

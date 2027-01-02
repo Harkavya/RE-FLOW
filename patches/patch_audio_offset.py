@@ -20,11 +20,11 @@ What it does
   slower deep-buffer output (349 ms on a OnePlus 13 with AirPods) while SoundPool
   plays on the primary one (281 ms). So an idle AudioTrack is opened the way
   SoundPool opens its own, and asked instead. LEAD is the difference between that
-  report and the offset that felt right by ear on the same phone (240 ms).
+  report and the offset that played right on the same phone (230 ms).
   The report follows the sound: while scrcpy forwards it to a PC, Bluetooth is
   still connected but the delay is small, and so is the offset.
-  If Android gives no usable answer (0 or over 940 ms) the last good one is
-  kept; before the first one, 240 ms. Changes are logged as "ReflowAudio".
+  If Android gives no usable answer (0 or over 950 ms) the last good one is
+  kept; before the first one, 230 ms. Changes are logged as "ReflowAudio".
 
   The judge then works on a clock that runs "offset" ms behind:
     - a tap counts as made at (tap time - offset)
@@ -51,7 +51,7 @@ import re
 import sys
 
 LO, HI, STEP = -100, 400, 10        # speaker / wired
-LEAD = 40                            # report minus what feels on the beat
+LEAD = 50                            # report minus what feels on the beat
 TRIM_LO, TRIM_HI = -300, 150         # Bluetooth fine-tune; low enough to reach 0 ms
 
 BUILDS = {
@@ -73,7 +73,7 @@ AUDIO = r""".class public final Lspaceware/monkey/flow/ReflowAudio;
 .field public static volatile bt:Z
 
 # Bluetooth: what Android reports, and the player's fine-tune on top
-.field public static volatile auto:I = 0xf0
+.field public static volatile auto:I = 0xe6
 
 .field public static volatile msBt:I
 
@@ -90,7 +90,7 @@ AUDIO = r""".class public final Lspaceware/monkey/flow/ReflowAudio;
 
     if-nez p0, :cond_out
 
-    const-string v0, "reflowBluetoothTrim"
+    const-string v0, "reflowBluetoothFine"
 
     return-object v0
 
@@ -749,7 +749,7 @@ LATENCY = r""".class public final Lspaceware/monkey/flow/ReflowLatency;
     return-void
 .end method
 
-# needs Android 8 (API 26); older phones keep the fixed 240 ms plus fine-tune
+# needs Android 8 (API 26); older phones keep the fixed 230 ms plus fine-tune
 .method public static begin()V
     .locals 2
 

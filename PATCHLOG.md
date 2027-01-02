@@ -365,8 +365,8 @@ it is scheduled. The sounds are also untagged MP3s, so each starts with encoder 
 ### Fix
 `patch_audio_offset.py` and `patch_sound_padding.py`. See [docs/LATENCY.md](docs/LATENCY.md).
 
-**Status:** 🧪 on-device test pending. The first version moved only the judge, not the
-cards, and compensated for AirPods even while scrcpy sent the sound to a PC; both are
+**Status:** ✅ confirmed on device with AirPods Pro 2 (1.2.3). The first version moved only
+the judge, not the cards, and compensated for AirPods even while scrcpy sent the sound to a PC; both are
 fixed.
 
 ---
