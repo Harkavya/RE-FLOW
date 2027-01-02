@@ -41,7 +41,9 @@ Two builds were worked on — **v1.2.3 DLX** and **v1.2.6** — each with differ
 | Letterboxed on modern 20:9 phones (Android caps old apps at ~1.86:1) | both | ✅ Wider window, drawn in a centred 2:1 box (game sizes UI from width, so full 20:9 zooms ~24%) | [docs/WIDESCREEN.md](docs/WIDESCREEN.md) |
 | Aliens' "dislocated, floating arms" (shoulders/hips scaled twice) | both | ✅ Fixed (original Spaceware bug, shows on any phone above ~800 px) | [docs/ORIGINAL-BUGS.md](docs/ORIGINAL-BUGS.md) |
 | *Le Big F\*\*kup Of Accumulus*: tilted monitor text runs off-screen | both | ✅ Fixed (perspective was a fixed per-pixel constant) | [docs/ORIGINAL-BUGS.md](docs/ORIGINAL-BUGS.md) |
-| Bluetooth headphones (AirPods…) don't count as headphones, so *Trip Drive* stays locked | both | 🧪 Bluetooth audio now counts (on-device test pending) | [docs/ORIGINAL-BUGS.md](docs/ORIGINAL-BUGS.md) |
+| Bluetooth headphones (AirPods…) don't count as headphones, so *Trip Drive* stays locked | both | ✅ Bluetooth audio now counts | [docs/ORIGINAL-BUGS.md](docs/ORIGINAL-BUGS.md) |
+| Bluetooth delay makes on-beat taps count as late | both | ✅ audio offset in Settings > Drumming; 🧪 follows Android's live delay report | [docs/LATENCY.md](docs/LATENCY.md) |
+| Every sound starts with MP3 padding (13 ms on the phone) | both | ✅ sounds converted without padding | [docs/LATENCY.md](docs/LATENCY.md) |
 | Menus run at 2× speed (planets, shooting stars, ships) | 1.2.6 | ✅ Menus held at 60 fps, levels keep full refresh rate | [docs/ORIGINAL-BUGS.md](docs/ORIGINAL-BUGS.md) |
 | Spacepacks (downloadable menu songs) dead with the server | both | 🔍 Researched: client intact, no packs survive | [docs/SPACEPACKS.md](docs/SPACEPACKS.md) |
 | *Ultra Funds* level | — | ❌ Not recoverable: no chart or audio exists in any build | [docs/TELEPORTER.md](docs/TELEPORTER.md) |
@@ -90,6 +92,8 @@ python patches/patch_accumulus_monitor.py flow-src   # Accumulus monitor text
 python patches/patch_puppet_shoulders.py  flow-src   # aliens' floating arms
 python patches/patch_frame_pacing.py flow-src        # 1.2.6 menu speed (no-op on 1.2.3)
 python patches/patch_bt_headphones.py flow-src       # Bluetooth headphones count (Trip Drive)
+python patches/patch_audio_offset.py flow-src        # audio offset for Bluetooth / speaker
+python patches/patch_sound_padding.py flow-src       # sounds without MP3 padding (needs ffmpeg)
 # v1.2.6 instead: patch_bitmap_crash, unlock_all_levels, patch_gpu_canvas, then the same six
 
 rm -rf flow-src/build                                 # wipe apktool's cache (important!)
@@ -136,6 +140,8 @@ RE-FLOW/
 │   ├── patch_puppet_shoulders.py  ← aliens' floating arms (both)
 │   ├── patch_frame_pacing.py   ← 1.2.6 menus at 60 fps
 │   ├── patch_bt_headphones.py  ← Bluetooth headphones count as headphones (both)
+│   ├── patch_audio_offset.py   ← audio offset, live Bluetooth delay (both)
+│   ├── patch_sound_padding.py  ← removes MP3 start-up silence (both, ffmpeg)
 │   ├── unlock_all_levels.py    ← all levels free + unlimited coins (1.2.6)
 │   ├── teleporter/             ← rebuilt Step1 song, chart and goal classes
 │   └── SMALI_PATCHES.md        ← every smali edit, before/after

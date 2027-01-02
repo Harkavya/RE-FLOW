@@ -79,6 +79,8 @@ for %%F in ("input\*.apk") do (
             %PY% patches\patch_puppet_shoulders.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] alien arm patch failed & goto :end_fail)
             %PY% patches\patch_frame_pacing.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] menu speed patch failed & goto :end_fail)
             %PY% patches\patch_bt_headphones.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] Bluetooth headphones patch failed & goto :end_fail)
+            %PY% patches\patch_audio_offset.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] audio offset patch failed & goto :end_fail)
+            %PY% patches\patch_sound_padding.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] sound patch failed & goto :end_fail)
         ) else (
             %PY% patches\patch_bitmap_crash.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] crash-fix patch failed & goto :end_fail)
             %PY% patches\unlock_all_levels.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] unlock/coins patch failed & goto :end_fail)
@@ -89,6 +91,8 @@ for %%F in ("input\*.apk") do (
             %PY% patches\patch_puppet_shoulders.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] alien arm patch failed & goto :end_fail)
             %PY% patches\patch_frame_pacing.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] menu speed patch failed & goto :end_fail)
             %PY% patches\patch_bt_headphones.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] Bluetooth headphones patch failed & goto :end_fail)
+            %PY% patches\patch_audio_offset.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] audio offset patch failed & goto :end_fail)
+            %PY% patches\patch_sound_padding.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] sound patch failed & goto :end_fail)
         )
 
         echo  [3/4] Building...

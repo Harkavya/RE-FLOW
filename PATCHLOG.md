@@ -349,7 +349,25 @@ receiver. That broadcast only covers wired headsets.
 `patch_bt_headphones.py`: the receiver and `onResume` also count a connected Bluetooth
 audio output. See [docs/ORIGINAL-BUGS.md](docs/ORIGINAL-BUGS.md) §4.
 
-**Status:** 🧪 applied, on-device test pending.
+**Status:** ✅ confirmed on device (Trip Drive unlocks with AirPods).
+
+---
+
+## 15. [both] Audio latency
+
+### Symptom
+Over Bluetooth, playing in time to what you hear is judged late.
+
+### Diagnosis
+Notes and taps are compared on the wall clock, which assumes sound is heard the moment
+it is scheduled. The sounds are also untagged MP3s, so each starts with encoder padding.
+
+### Fix
+`patch_audio_offset.py` and `patch_sound_padding.py`. See [docs/LATENCY.md](docs/LATENCY.md).
+
+**Status:** ✅ offset confirmed on device with AirPods at a fixed +240 ms, and drum kit
+dk1 without padding. 🧪 The live Bluetooth report and the other converted sounds are
+applied, on-device test pending.
 
 ---
 
@@ -370,4 +388,5 @@ audio output. See [docs/ORIGINAL-BUGS.md](docs/ORIGINAL-BUGS.md) §4.
 | 11 | both | aliens' floating arms | ✅ shoulder/hip double-scaling fixed |
 | 12 | both | Accumulus monitor text off-screen | ✅ perspective scaled to panel |
 | 13 | 1.2.6 | menus at 2× speed | ✅ menus paced to 60 fps |
-| 14 | both | Bluetooth headphones not detected | 🧪 Bluetooth audio counts |
+| 14 | both | Bluetooth headphones not detected | ✅ Bluetooth audio counts |
+| 15 | both | Bluetooth / MP3 latency | ✅ audio offset, 🧪 live Bluetooth report; sounds without padding |
