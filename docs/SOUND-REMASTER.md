@@ -37,5 +37,5 @@ The rebuilt treble is an estimate; the real one is gone.
 ## Going back
 
 `patch_sound_padding.py` alone gives the un-remastered sounds. The repo state before the
-remaster is tagged `before-remaster`. Neither the sounds nor the APKs are in this repo,
+remaster is commit `dcae834`. Neither the sounds nor the APKs are in this repo,
 because they are Spaceware's.

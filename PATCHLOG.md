@@ -375,7 +375,7 @@ applied, on-device test pending.
 
 `patch_sound_remaster.py`: rebuilds the treble the MP3 encoder cut off, stops the
 clipping and keeps timing and mix. See [docs/SOUND-REMASTER.md](docs/SOUND-REMASTER.md).
-The version before it is tagged `before-remaster`.
+The version before it is commit `dcae834`.
 
 **Status:** 🧪 applied, listening test on device pending.
 
