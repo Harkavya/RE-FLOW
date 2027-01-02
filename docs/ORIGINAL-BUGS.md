@@ -1,6 +1,6 @@
 # Original Spaceware bugs that show up on modern phones
 
-> **Status: ✅ all three tested on a OnePlus 13.**
+> **Status: ✅ 1–3 tested on a OnePlus 13. 🧪 4 applied, on-device test pending.**
 
 All three bugs share one root: values tuned on 2012–13 hardware (800 px wide screens,
 slow software rendering) that break as resolution or frame rate goes up. None of them
@@ -76,3 +76,23 @@ they're unaffected.
 `ReflowFramePacer.sleep(sleepTime)`, which sleeps for the longer of `sleepTime` and the
 rest of a 1/60 s frame. The original code only sleeps when `sleepTime > 0`, so levels
 keep the full refresh rate.
+
+## 4. Bluetooth headphones don't count as headphones (both builds)
+
+Automated by [`patches/patch_bt_headphones.py`](../patches/patch_bt_headphones.py).
+
+**Symptom.** With AirPods or other Bluetooth headphones, the game still thinks
+you have none. *Trip Drive*, the bonus level "because you are using headphones",
+stays locked, and the tutorial's headphone lines never trigger.
+
+**Cause.** One global flag, `monkey/a/f.f`, means "headphones on". Only a receiver
+for `android.intent.action.HEADSET_PLUG` sets it (`monkey/a/d`, registered in
+`monkey/a/g.onResume`), and that broadcast is for wired headsets only. Every
+headphone check reads that flag.
+
+**Fix.** A helper `spaceware/reflow/ReflowHeadphones.bt(Context)` reports whether a
+Bluetooth audio output is connected (`AudioManager.getDevices` on API 23+: A2DP,
+SCO or LE Audio headset; `isBluetoothA2dpOn()` before that). The receiver consults
+it when no wired headset is reported, and `onResume` sets the flag when Bluetooth
+audio is connected, because the sticky broadcast may never have been sent since
+boot. Connect the headphones before opening the game, or switch away and back.

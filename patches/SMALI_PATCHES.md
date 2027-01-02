@@ -305,3 +305,19 @@ move-result v0                         # scale × 800 / sceneWidth
 
 In `c/r.run()`, both `int-to-long vA, vA` + `Thread.sleep(J)` after `iget vA, …->U:I`
 become `invoke-static {vA}, Lspaceware/reflow/ReflowFramePacer;->sleep(I)V`.
+
+## K. Bluetooth headphones (both) — automated by `patch_bt_headphones.py`
+
+`monkey/a/d.onReceive` (HEADSET_PLUG receiver), before storing the flag:
+
+```smali
+:goto_0
+if-nez v0, :rf_hp
+invoke-static {p1}, Lspaceware/reflow/ReflowHeadphones;->bt(Landroid/content/Context;)Z
+move-result v0
+:rf_hp
+iput-boolean v0, v2, Lspaceware/monkey/a/f;->f:Z
+```
+
+`monkey/a/g.onResume`, before `return-void`: if `ReflowHeadphones.bt(this)`, set
+`f.a.f = true`.

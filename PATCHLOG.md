@@ -335,6 +335,24 @@ DLX's menus are time-based.
 
 ---
 
+## 14. [both] Bluetooth headphones not detected (Trip Drive locked)
+
+### Symptom
+AirPods connected, but the game acts as if there are no headphones. *Trip Drive* stays
+locked.
+
+### Diagnosis
+The only source of the global "headphones on" flag (`monkey/a/f.f`) is a `HEADSET_PLUG`
+receiver. That broadcast only covers wired headsets.
+
+### Fix
+`patch_bt_headphones.py`: the receiver and `onResume` also count a connected Bluetooth
+audio output. See [docs/ORIGINAL-BUGS.md](docs/ORIGINAL-BUGS.md) §4.
+
+**Status:** 🧪 applied, on-device test pending.
+
+---
+
 ## Summary
 
 | # | Build | Issue | Outcome |
@@ -352,3 +370,4 @@ DLX's menus are time-based.
 | 11 | both | aliens' floating arms | ✅ shoulder/hip double-scaling fixed |
 | 12 | both | Accumulus monitor text off-screen | ✅ perspective scaled to panel |
 | 13 | 1.2.6 | menus at 2× speed | ✅ menus paced to 60 fps |
+| 14 | both | Bluetooth headphones not detected | 🧪 Bluetooth audio counts |

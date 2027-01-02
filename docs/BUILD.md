@@ -30,8 +30,8 @@ command for you to run.
 
 | Build | Patches applied, in order |
 |---|---|
-| v1.2.3 DLX | `patch_64bit_loader` → `patch_bitmap_crash` → `restore_teleporter` → `patch_gpu_canvas` → `patch_widescreen` → `patch_letterbox` → `patch_accumulus_monitor` → `patch_puppet_shoulders` → `patch_frame_pacing` |
-| v1.2.6 | `patch_bitmap_crash` → `unlock_all_levels` → `patch_gpu_canvas` → `patch_widescreen` → `patch_letterbox` → `patch_accumulus_monitor` → `patch_puppet_shoulders` → `patch_frame_pacing` |
+| v1.2.3 DLX | `patch_64bit_loader` → `patch_bitmap_crash` → `restore_teleporter` → `patch_gpu_canvas` → `patch_widescreen` → `patch_letterbox` → `patch_accumulus_monitor` → `patch_puppet_shoulders` → `patch_frame_pacing` → `patch_bt_headphones` |
+| v1.2.6 | `patch_bitmap_crash` → `unlock_all_levels` → `patch_gpu_canvas` → `patch_widescreen` → `patch_letterbox` → `patch_accumulus_monitor` → `patch_puppet_shoulders` → `patch_frame_pacing` → `patch_bt_headphones` |
 
 ## Manual steps
 
@@ -50,6 +50,7 @@ python patches/patch_letterbox.py    flow-src     # centred 2:1 box
 python patches/patch_accumulus_monitor.py flow-src  # Accumulus monitor text
 python patches/patch_puppet_shoulders.py  flow-src  # aliens' floating arms
 python patches/patch_frame_pacing.py flow-src     # 1.2.6 menu speed (no-op on 1.2.3)
+python patches/patch_bt_headphones.py flow-src    # Bluetooth headphones count (Trip Drive)
 #   v1.2.6:
 python patches/patch_bitmap_crash.py flow-src     # worm-chase crash
 python patches/unlock_all_levels.py  flow-src     # all levels free + unlimited coins
@@ -59,6 +60,7 @@ python patches/patch_letterbox.py    flow-src     # centred 2:1 box
 python patches/patch_accumulus_monitor.py flow-src  # Accumulus monitor text
 python patches/patch_puppet_shoulders.py  flow-src  # aliens' floating arms
 python patches/patch_frame_pacing.py flow-src     # 1.2.6 menu speed (no-op on 1.2.3)
+python patches/patch_bt_headphones.py flow-src    # Bluetooth headphones count (Trip Drive)
 
 # 3. Rebuild  —  wipe the cache first (critical, see below)
 rm -rf flow-src/build
