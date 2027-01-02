@@ -13,7 +13,8 @@ What it does
   the one in use follows the connected audio device:
     Bluetooth      automatic: the delay Android reports for the output the game's
                    own sounds play on, minus LEAD, asked every 2 s while the
-                   game is open, plus a -150..+150 ms fine-tune
+                   game is open, plus a -300..+150 ms fine-tune
+                   (never below 0 ms in total)
     Speaker/Wired  a fixed -100..+400 ms
   AudioManager.getOutputLatency() is not usable for this: it answers for the
   slower deep-buffer output (349 ms on a OnePlus 13 with AirPods) while SoundPool
@@ -51,7 +52,7 @@ import sys
 
 LO, HI, STEP = -100, 400, 10        # speaker / wired
 LEAD = 40                            # report minus what feels on the beat
-TRIM = 150                           # Bluetooth fine-tune, both ways
+TRIM_LO, TRIM_HI = -300, 150         # Bluetooth fine-tune; low enough to reach 0 ms
 
 BUILDS = {
     # pattern package, settings screen, its container field, and FLOW's widgets
@@ -105,7 +106,7 @@ AUDIO = r""".class public final Lspaceware/monkey/flow/ReflowAudio;
 
     if-nez p0, :cond_out
 
-    const/16 v0, -@TRIM@
+    const/16 v0, @TRIMLO@
 
     return v0
 
@@ -120,7 +121,7 @@ AUDIO = r""".class public final Lspaceware/monkey/flow/ReflowAudio;
 
     if-nez p0, :cond_out
 
-    const/16 v0, @TRIM@
+    const/16 v0, @TRIMHI@
 
     return v0
 
@@ -192,6 +193,23 @@ AUDIO = r""".class public final Lspaceware/monkey/flow/ReflowAudio;
     return-void
 .end method
 
+# Bluetooth: Android's report plus a fine-tune, never below 0
+.method public static total(I)I
+    .locals 1
+
+    sget v0, Lspaceware/monkey/flow/ReflowAudio;->auto:I
+
+    add-int/2addr p0, v0
+
+    const/4 v0, 0x0
+
+    invoke-static {p0, v0}, Ljava/lang/Math;->max(II)I
+
+    move-result v0
+
+    return v0
+.end method
+
 .method private static apply()V
     .locals 2
 
@@ -201,9 +219,9 @@ AUDIO = r""".class public final Lspaceware/monkey/flow/ReflowAudio;
 
     sget v0, Lspaceware/monkey/flow/ReflowAudio;->msBt:I
 
-    sget v1, Lspaceware/monkey/flow/ReflowAudio;->auto:I
+    invoke-static {v0}, Lspaceware/monkey/flow/ReflowAudio;->total(I)I
 
-    add-int/2addr v0, v1
+    move-result v0
 
     goto :goto_set
 
@@ -1062,7 +1080,7 @@ ROW = r""".class public final Lspaceware/monkey/flow/ReflowAudioRow;
 
     if-nez p0, :cond_out
 
-    const-string v1, "Bluetooth: Auto"
+    const-string v1, "Auto"
 
     invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
@@ -1073,7 +1091,7 @@ ROW = r""".class public final Lspaceware/monkey/flow/ReflowAudioRow;
     goto :goto_name
 
     :cond_out
-    const-string v1, "Speaker/Wired: "
+    const-string v1, ""
 
     :goto_name
     invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
@@ -1094,9 +1112,9 @@ ROW = r""".class public final Lspaceware/monkey/flow/ReflowAudioRow;
 
     invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
-    sget v1, Lspaceware/monkey/flow/ReflowAudio;->auto:I
+    invoke-static {p1}, Lspaceware/monkey/flow/ReflowAudio;->total(I)I
 
-    add-int/2addr v1, p1
+    move-result v1
 
     invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
 
@@ -1319,7 +1337,7 @@ def main(root):
     names = {"N": n, "LISTENER": b["LISTENER"], "CAR": ui + b["CAR"] + ";",
              "TXT": ui + b["TXT"] + ";", "PANE": ui + b["PANE"] + ";",
              "BOX": ui + "ag;", "VIEW": ui + "af;",
-             "LO": hexlit(LO), "HI": hexlit(HI), "STEP": hexlit(STEP), "TRIM": hexlit(TRIM),
+             "LO": hexlit(LO), "HI": hexlit(HI), "STEP": hexlit(STEP), "TRIMLO": hexlit(TRIM_LO), "TRIMHI": hexlit(TRIM_HI),
              "LEAD": hexlit(LEAD)}
     todo = []
 

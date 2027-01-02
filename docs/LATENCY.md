@@ -16,7 +16,7 @@ Settings > Drumming has two rows. The active one follows the connected device.
 
 | Row | Value |
 |---|---|
-| Bluetooth | automatic: Android's delay report, plus a -150..+150 ms fine-tune |
+| Bluetooth | automatic: Android's delay report, plus a -300..+150 ms fine-tune (never below 0 in total) |
 | Speaker/Wired | fixed, -100..+400 ms |
 
 The Bluetooth value is the delay Android reports for the output the game's own sounds
