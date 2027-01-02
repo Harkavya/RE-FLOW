@@ -96,3 +96,17 @@ SCO or LE Audio headset; `isBluetoothA2dpOn()` before that). The receiver consul
 it when no wired headset is reported, and `onResume` sets the flag when Bluetooth
 audio is connected, because the sticky broadcast may never have been sent since
 boot. Connect the headphones before opening the game, or switch away and back.
+
+## 5. Tiny skulls on the results screen (1.2.3)
+
+Automated by [`patches/patch_result_skulls.py`](../patches/patch_result_skulls.py).
+
+**Symptom.** An earned skull pops in at full size, then shrinks to a small one in the
+middle of its frame.
+
+**Cause.** `flow/h/d.draw` scales the 100 px bitmaps to the row height. After the pop-in
+the skull pulses with the beat, and that branch sets its scale to `1 + 0.1 * sin(...)`
+without the row's own scale. At 2013 resolutions that was close to right; at 1440p it
+isn't.
+
+**Fix.** Multiply the pulse by the row's scale. Spaceware did the same in 1.2.6.

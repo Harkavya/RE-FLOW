@@ -42,6 +42,7 @@ Two builds were worked on — **v1.2.3 DLX** and **v1.2.6** — each with differ
 | Aliens' "dislocated, floating arms" (shoulders/hips scaled twice) | both | ✅ Fixed (original Spaceware bug, shows on any phone above ~800 px) | [docs/ORIGINAL-BUGS.md](docs/ORIGINAL-BUGS.md) |
 | *Le Big F\*\*kup Of Accumulus*: tilted monitor text runs off-screen | both | ✅ Fixed (perspective was a fixed per-pixel constant) | [docs/ORIGINAL-BUGS.md](docs/ORIGINAL-BUGS.md) |
 | Bluetooth headphones (AirPods…) don't count as headphones, so *Trip Drive* stays locked | both | ✅ Bluetooth audio now counts | [docs/ORIGINAL-BUGS.md](docs/ORIGINAL-BUGS.md) |
+| Tiny skulls on the results screen | 1.2.3 | 🧪 pulse keeps the icon's size (as in 1.2.6) | [docs/ORIGINAL-BUGS.md](docs/ORIGINAL-BUGS.md) |
 | Bluetooth delay makes on-beat taps count as late | both | 🧪 audio offset in Settings > Drumming for judge and cards, follows Android's live delay report | [docs/LATENCY.md](docs/LATENCY.md) |
 | Every sound starts with MP3 padding (13 ms on the phone) | both | ✅ sounds converted without padding | [docs/LATENCY.md](docs/LATENCY.md) |
 | Sounds cut off at 16 kHz and clipped by the MP3 encoder | both | 🧪 faithful remaster, same timing and mix | [docs/SOUND-REMASTER.md](docs/SOUND-REMASTER.md) |
@@ -93,6 +94,7 @@ python patches/patch_accumulus_monitor.py flow-src   # Accumulus monitor text
 python patches/patch_puppet_shoulders.py  flow-src   # aliens' floating arms
 python patches/patch_frame_pacing.py flow-src        # 1.2.6 menu speed (no-op on 1.2.3)
 python patches/patch_bt_headphones.py flow-src       # Bluetooth headphones count (Trip Drive)
+python patches/patch_result_skulls.py flow-src       # 1.2.3: full-size skulls on the results screen
 python patches/patch_audio_offset.py flow-src        # audio offset for Bluetooth / speaker
 python patches/patch_sound_remaster.py flow-src      # optional remaster (needs ffmpeg + numpy)
 python patches/patch_sound_padding.py flow-src       # sounds without MP3 padding (needs ffmpeg)
@@ -142,6 +144,7 @@ RE-FLOW/
 │   ├── patch_puppet_shoulders.py  ← aliens' floating arms (both)
 │   ├── patch_frame_pacing.py   ← 1.2.6 menus at 60 fps
 │   ├── patch_bt_headphones.py  ← Bluetooth headphones count as headphones (both)
+│   ├── patch_result_skulls.py  ← full-size results skulls (1.2.3)
 │   ├── patch_audio_offset.py   ← audio offset, live Bluetooth delay (both)
 │   ├── patch_sound_padding.py  ← removes MP3 start-up silence (both, ffmpeg)
 │   ├── patch_sound_remaster.py ← faithful sound remaster (both, ffmpeg + numpy)

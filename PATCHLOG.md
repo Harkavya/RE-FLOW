@@ -401,3 +401,4 @@ The version before it is commit `dcae834`.
 | 14 | both | Bluetooth headphones not detected | ✅ Bluetooth audio counts |
 | 15 | both | Bluetooth / MP3 latency | ✅ audio offset, 🧪 live Bluetooth report; sounds without padding |
 | 16 | both | dull / clipped MP3 sounds | 🧪 faithful remaster |
+| 17 | 1.2.3 | tiny skulls on the results screen | 🧪 pulse multiplied by the icon scale |

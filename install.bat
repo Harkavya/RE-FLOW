@@ -79,6 +79,7 @@ for %%F in ("input\*.apk") do (
             %PY% patches\patch_puppet_shoulders.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] alien arm patch failed & goto :end_fail)
             %PY% patches\patch_frame_pacing.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] menu speed patch failed & goto :end_fail)
             %PY% patches\patch_bt_headphones.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] Bluetooth headphones patch failed & goto :end_fail)
+            %PY% patches\patch_result_skulls.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] results skull patch failed & goto :end_fail)
             %PY% patches\patch_audio_offset.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] audio offset patch failed & goto :end_fail)
             %PY% patches\patch_sound_remaster.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] sound remaster failed & goto :end_fail)
             %PY% patches\patch_sound_padding.py "!SRC!" >> "%LOG%" 2>&1 || (echo  [X] sound patch failed & goto :end_fail)

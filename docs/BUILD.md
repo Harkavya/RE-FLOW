@@ -30,7 +30,7 @@ command for you to run.
 
 | Build | Patches applied, in order |
 |---|---|
-| v1.2.3 DLX | `patch_64bit_loader` → `patch_bitmap_crash` → `restore_teleporter` → `patch_gpu_canvas` → `patch_widescreen` → `patch_letterbox` → `patch_accumulus_monitor` → `patch_puppet_shoulders` → `patch_frame_pacing` → `patch_bt_headphones` → `patch_audio_offset` → `patch_sound_remaster` (optional) → `patch_sound_padding` |
+| v1.2.3 DLX | `patch_64bit_loader` → `patch_bitmap_crash` → `restore_teleporter` → `patch_gpu_canvas` → `patch_widescreen` → `patch_letterbox` → `patch_accumulus_monitor` → `patch_puppet_shoulders` → `patch_frame_pacing` → `patch_bt_headphones` → `patch_result_skulls` → `patch_audio_offset` → `patch_sound_remaster` (optional) → `patch_sound_padding` |
 | v1.2.6 | `patch_bitmap_crash` → `unlock_all_levels` → `patch_gpu_canvas` → `patch_widescreen` → `patch_letterbox` → `patch_accumulus_monitor` → `patch_puppet_shoulders` → `patch_frame_pacing` → `patch_bt_headphones` → `patch_audio_offset` → `patch_sound_remaster` (optional) → `patch_sound_padding` |
 
 ## Manual steps
@@ -51,6 +51,7 @@ python patches/patch_accumulus_monitor.py flow-src  # Accumulus monitor text
 python patches/patch_puppet_shoulders.py  flow-src  # aliens' floating arms
 python patches/patch_frame_pacing.py flow-src     # 1.2.6 menu speed (no-op on 1.2.3)
 python patches/patch_bt_headphones.py flow-src    # Bluetooth headphones count (Trip Drive)
+python patches/patch_result_skulls.py flow-src    # full-size results skulls (1.2.3 only)
 python patches/patch_audio_offset.py flow-src     # audio offset (after bt_headphones)
 python patches/patch_sound_remaster.py flow-src   # optional; needs ffmpeg + numpy, before padding
 python patches/patch_sound_padding.py flow-src    # needs ffmpeg; skipped without it
