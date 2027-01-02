@@ -19,10 +19,18 @@ Settings > Drumming has two rows. The active one follows the connected device.
 | Bluetooth | automatic: Android's delay report, plus a -150..+150 ms fine-tune |
 | Speaker/Wired | fixed, -100..+400 ms |
 
-The Bluetooth value is `AudioManager.getOutputLatency(STREAM_MUSIC)` (hidden API, called
-by reflection), asked once a second on its own thread while the game is open. Answers
-outside 40..900 ms are ignored and the last good one is kept (240 ms before the first).
-Each change is logged: `adb logcat -s ReflowAudio`.
+The Bluetooth value is the delay Android reports for the output the game's own sounds
+play on, minus 40 ms. A thread asks once a second while the game is open. Answers outside
+40..900 ms are ignored and the last good one is kept (240 ms before the first). Each
+change is logged: `adb logcat -s ReflowAudio`.
+
+- **Don't use `AudioManager.getOutputLatency(STREAM_MUSIC)`.** It answers for the slower
+  deep-buffer output: 349 ms on a OnePlus 13 with AirPods, while `SoundPool` plays on the
+  primary output (281 ms). The first version did this, and judged every hit about 110 ms
+  off. Instead an idle `AudioTrack` is opened like `SoundPool`'s (44.1 kHz, low latency)
+  and asked through the hidden `getLatency()`, minus its own buffer. Needs Android 8.
+- **The 40 ms** is the gap between that 281 and the offset that felt right by ear on the
+  same phone (240). It is tuned on one phone; the fine-tune row covers the rest.
 
 The judge then runs on a clock that is *offset* ms behind. Moving the tap time alone is
 not enough:

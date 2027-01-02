@@ -11,10 +11,15 @@ Why
 What it does
   Settings > Drumming gets two swipe rows, saved in FLOW's own settings database;
   the one in use follows the connected audio device:
-    Bluetooth      automatic: the delay Android reports for the current output
-                   (AudioManager.getOutputLatency, asked once a second while the
-                   game is open), plus a -150..+150 ms fine-tune
+    Bluetooth      automatic: the delay Android reports for the output the game's
+                   own sounds play on, minus LEAD, asked once a second while the
+                   game is open, plus a -150..+150 ms fine-tune
     Speaker/Wired  a fixed -100..+400 ms
+  AudioManager.getOutputLatency() is not usable for this: it answers for the
+  slower deep-buffer output (349 ms on a OnePlus 13 with AirPods) while SoundPool
+  plays on the primary one (281 ms). So an idle AudioTrack is opened the way
+  SoundPool opens its own, and asked instead. LEAD is the difference between that
+  report and the offset that felt right by ear on the same phone (240 ms).
   If Android gives no usable answer (outside 40..900 ms) the last good one is
   kept; before the first one, 240 ms. Changes are logged as "ReflowAudio".
 
@@ -40,6 +45,7 @@ import re
 import sys
 
 LO, HI, STEP = -100, 400, 10        # speaker / wired
+LEAD = 40                            # report minus what feels on the beat
 TRIM = 150                           # Bluetooth fine-tune, both ways
 
 BUILDS = {
@@ -65,6 +71,9 @@ AUDIO = r""".class public final Lspaceware/monkey/flow/ReflowAudio;
 
 .field public static volatile msBt:I
 
+# goes up whenever the audio device changes, so ReflowLatency reopens its track
+.field public static volatile routes:I
+
 .field public static volatile msOut:I
 
 .field public static volatile off:I
@@ -78,7 +87,7 @@ AUDIO = r""".class public final Lspaceware/monkey/flow/ReflowAudio;
 
     if-nez p0, :cond_out
 
-    const-string v0, "reflowTrimBluetooth"
+    const-string v0, "reflowBluetoothTrim"
 
     return-object v0
 
@@ -206,6 +215,12 @@ AUDIO = r""".class public final Lspaceware/monkey/flow/ReflowAudio;
 
     sput-boolean v0, Lspaceware/monkey/flow/ReflowAudio;->bt:Z
 
+    sget v0, Lspaceware/monkey/flow/ReflowAudio;->routes:I
+
+    add-int/lit8 v0, v0, 0x1
+
+    sput v0, Lspaceware/monkey/flow/ReflowAudio;->routes:I
+
     invoke-static {}, Lspaceware/monkey/flow/ReflowAudio;->apply()V
 
     return-void
@@ -233,7 +248,7 @@ AUDIO = r""".class public final Lspaceware/monkey/flow/ReflowAudio;
 
     invoke-static {p0}, Lspaceware/monkey/flow/ReflowAudio;->route(Landroid/content/Context;)V
 
-    invoke-static {p0}, Lspaceware/monkey/flow/ReflowLatency;->start(Landroid/content/Context;)V
+    invoke-static {}, Lspaceware/monkey/flow/ReflowLatency;->begin()V
 
     sget v0, Landroid/os/Build$VERSION;->SDK_INT:I
 
@@ -487,26 +502,20 @@ LATENCY = r""".class public final Lspaceware/monkey/flow/ReflowLatency;
 .source "ReflowLatency.java"
 
 # RE-FLOW (patch_audio_offset.py): while the game is open and Bluetooth is
-# connected, ask Android once a second how late the music stream is heard.
+# connected, ask Android once a second how late the game's own sounds are heard.
 
 
 # static fields
 .field private static volatile now:Lspaceware/monkey/flow/ReflowLatency;
 
 
-# instance fields
-.field private final am:Ljava/lang/Object;
-
-
 # direct methods
-.method private constructor <init>(Ljava/lang/Object;)V
+.method private constructor <init>()V
     .locals 1
 
     const-string v0, "ReflowLatency"
 
     invoke-direct {p0, v0}, Ljava/lang/Thread;-><init>(Ljava/lang/String;)V
-
-    iput-object p1, p0, Lspaceware/monkey/flow/ReflowLatency;->am:Ljava/lang/Object;
 
     const/4 v0, 0x1
 
@@ -515,28 +524,23 @@ LATENCY = r""".class public final Lspaceware/monkey/flow/ReflowLatency;
     return-void
 .end method
 
-.method public static start(Landroid/content/Context;)V
+# needs Android 8 (API 26); older phones keep the fixed 240 ms plus fine-tune
+.method public static begin()V
     .locals 2
 
-    invoke-virtual {p0}, Landroid/content/Context;->getApplicationContext()Landroid/content/Context;
+    sget v0, Landroid/os/Build$VERSION;->SDK_INT:I
 
-    move-result-object v0
+    const/16 v1, 0x1a
 
-    const-string v1, "audio"
+    if-lt v0, v1, :cond_done
 
-    invoke-virtual {v0, v1}, Landroid/content/Context;->getSystemService(Ljava/lang/String;)Ljava/lang/Object;
+    new-instance v0, Lspaceware/monkey/flow/ReflowLatency;
 
-    move-result-object v0
+    invoke-direct {v0}, Lspaceware/monkey/flow/ReflowLatency;-><init>()V
 
-    if-eqz v0, :cond_done
+    sput-object v0, Lspaceware/monkey/flow/ReflowLatency;->now:Lspaceware/monkey/flow/ReflowLatency;
 
-    new-instance v1, Lspaceware/monkey/flow/ReflowLatency;
-
-    invoke-direct {v1, v0}, Lspaceware/monkey/flow/ReflowLatency;-><init>(Ljava/lang/Object;)V
-
-    sput-object v1, Lspaceware/monkey/flow/ReflowLatency;->now:Lspaceware/monkey/flow/ReflowLatency;
-
-    invoke-virtual {v1}, Lspaceware/monkey/flow/ReflowLatency;->start()V
+    invoke-virtual {v0}, Lspaceware/monkey/flow/ReflowLatency;->start()V
 
     :cond_done
     return-void
@@ -553,112 +557,191 @@ LATENCY = r""".class public final Lspaceware/monkey/flow/ReflowLatency;
     return-void
 .end method
 
+# a track that is never played, opened like SoundPool's: 44.1 kHz, low latency.
+# The low-latency request is what keeps it off the deep-buffer output.
+.method private static open()Landroid/media/AudioTrack;
+    .locals 5
+
+    const v4, 0xac44
+
+    const/16 v1, 0xc
+
+    const/4 v2, 0x2
+
+    invoke-static {v4, v1, v2}, Landroid/media/AudioTrack;->getMinBufferSize(III)I
+
+    move-result v3
+
+    new-instance v0, Landroid/media/AudioFormat$Builder;
+
+    invoke-direct {v0}, Landroid/media/AudioFormat$Builder;-><init>()V
+
+    invoke-virtual {v0, v4}, Landroid/media/AudioFormat$Builder;->setSampleRate(I)Landroid/media/AudioFormat$Builder;
+
+    invoke-virtual {v0, v1}, Landroid/media/AudioFormat$Builder;->setChannelMask(I)Landroid/media/AudioFormat$Builder;
+
+    invoke-virtual {v0, v2}, Landroid/media/AudioFormat$Builder;->setEncoding(I)Landroid/media/AudioFormat$Builder;
+
+    invoke-virtual {v0}, Landroid/media/AudioFormat$Builder;->build()Landroid/media/AudioFormat;
+
+    move-result-object v1
+
+    new-instance v0, Landroid/media/AudioTrack$Builder;
+
+    invoke-direct {v0}, Landroid/media/AudioTrack$Builder;-><init>()V
+
+    invoke-virtual {v0, v1}, Landroid/media/AudioTrack$Builder;->setAudioFormat(Landroid/media/AudioFormat;)Landroid/media/AudioTrack$Builder;
+
+    invoke-virtual {v0, v3}, Landroid/media/AudioTrack$Builder;->setBufferSizeInBytes(I)Landroid/media/AudioTrack$Builder;
+
+    const/4 v1, 0x1
+
+    invoke-virtual {v0, v1}, Landroid/media/AudioTrack$Builder;->setPerformanceMode(I)Landroid/media/AudioTrack$Builder;
+
+    invoke-virtual {v0}, Landroid/media/AudioTrack$Builder;->build()Landroid/media/AudioTrack;
+
+    move-result-object v0
+
+    return-object v0
+.end method
+
 
 # virtual methods
 .method public run()V
-    .locals 9
+    .locals 10
+
+    # v0 track, v1 route it was opened on, v8 last report, v9 getLatency()
+    const/4 v0, 0x0
+
+    const/4 v1, -0x1
 
     const/4 v8, -0x1
 
     :try_start
-    iget-object v0, p0, Lspaceware/monkey/flow/ReflowLatency;->am:Ljava/lang/Object;
+    const-class v2, Landroid/media/AudioTrack;
 
-    const/4 v1, 0x1
-
-    new-array v2, v1, [Ljava/lang/Class;
-
-    new-array v3, v1, [Ljava/lang/Object;
+    const-string v3, "getLatency"
 
     const/4 v4, 0x0
 
-    sget-object v5, Ljava/lang/Integer;->TYPE:Ljava/lang/Class;
+    new-array v5, v4, [Ljava/lang/Class;
 
-    aput-object v5, v2, v4
+    invoke-virtual {v2, v3, v5}, Ljava/lang/Class;->getMethod(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;
 
-    const/4 v5, 0x3
-
-    invoke-static {v5}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
-
-    move-result-object v5
-
-    aput-object v5, v3, v4
-
-    const-class v5, Landroid/media/AudioManager;
-
-    const-string v6, "getOutputLatency"
-
-    invoke-virtual {v5, v6, v2}, Ljava/lang/Class;->getMethod(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;
-
-    move-result-object v4
+    move-result-object v9
 
     :goto_turn
-    sget-object v5, Lspaceware/monkey/flow/ReflowLatency;->now:Lspaceware/monkey/flow/ReflowLatency;
+    sget-object v2, Lspaceware/monkey/flow/ReflowLatency;->now:Lspaceware/monkey/flow/ReflowLatency;
 
-    if-ne v5, p0, :cond_end
+    if-ne v2, p0, :cond_end
 
-    sget-boolean v5, Lspaceware/monkey/flow/ReflowAudio;->bt:Z
+    sget-boolean v2, Lspaceware/monkey/flow/ReflowAudio;->bt:Z
 
-    if-eqz v5, :cond_wait
+    if-eqz v2, :cond_wait
 
-    invoke-virtual {v4, v0, v3}, Ljava/lang/reflect/Method;->invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;
+    sget v2, Lspaceware/monkey/flow/ReflowAudio;->routes:I
 
-    move-result-object v5
+    if-eq v2, v1, :cond_ask
 
-    check-cast v5, Ljava/lang/Integer;
+    move v1, v2
 
-    invoke-virtual {v5}, Ljava/lang/Integer;->intValue()I
+    if-eqz v0, :cond_open
 
-    move-result v5
+    invoke-virtual {v0}, Landroid/media/AudioTrack;->release()V
 
-    if-eq v5, v8, :cond_wait
+    :cond_open
+    invoke-static {}, Lspaceware/monkey/flow/ReflowLatency;->open()Landroid/media/AudioTrack;
 
-    move v8, v5
+    move-result-object v0
 
-    new-instance v6, Ljava/lang/StringBuilder;
+    :cond_ask
+    const/4 v4, 0x0
 
-    const-string v7, "Android reports Bluetooth latency "
+    new-array v5, v4, [Ljava/lang/Object;
 
-    invoke-direct {v6, v7}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+    invoke-virtual {v9, v0, v5}, Ljava/lang/reflect/Method;->invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;
 
-    invoke-virtual {v6, v5}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+    move-result-object v2
 
-    invoke-virtual {v6}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+    check-cast v2, Ljava/lang/Integer;
 
-    move-result-object v6
+    invoke-virtual {v2}, Ljava/lang/Integer;->intValue()I
 
-    const-string v7, "ReflowAudio"
+    move-result v2
 
-    invoke-static {v7, v6}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+    # the answer includes this track's own buffer: take it out again
+    invoke-virtual {v0}, Landroid/media/AudioTrack;->getBufferCapacityInFrames()I
 
-    const/16 v6, 0x28
+    move-result v3
 
-    if-lt v5, v6, :cond_wait
+    mul-int/lit16 v3, v3, 0x3e8
 
-    const/16 v6, 0x384
+    invoke-virtual {v0}, Landroid/media/AudioTrack;->getSampleRate()I
 
-    if-gt v5, v6, :cond_wait
+    move-result v4
 
-    invoke-static {v5}, Lspaceware/monkey/flow/ReflowAudio;->report(I)V
+    div-int/2addr v3, v4
+
+    sub-int/2addr v2, v3
+
+    if-eq v2, v8, :cond_wait
+
+    move v8, v2
+
+    new-instance v3, Ljava/lang/StringBuilder;
+
+    const-string v4, "Android reports Bluetooth latency "
+
+    invoke-direct {v3, v4}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {v3, v2}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v3}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v3
+
+    const-string v4, "ReflowAudio"
+
+    invoke-static {v4, v3}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+
+    add-int/lit8 v2, v2, -@LEAD@
+
+    const/16 v3, 0x28
+
+    if-lt v2, v3, :cond_wait
+
+    const/16 v3, 0x384
+
+    if-gt v2, v3, :cond_wait
+
+    invoke-static {v2}, Lspaceware/monkey/flow/ReflowAudio;->report(I)V
 
     :cond_wait
-    const-wide/16 v5, 0x3e8
+    const-wide/16 v2, 0x3e8
 
-    invoke-static {v5, v6}, Ljava/lang/Thread;->sleep(J)V
+    invoke-static {v2, v3}, Ljava/lang/Thread;->sleep(J)V
 
     goto :goto_turn
+
+    :cond_end
+    if-eqz v0, :cond_done
+
+    invoke-virtual {v0}, Landroid/media/AudioTrack;->release()V
     :try_end
     .catch Ljava/lang/Throwable; {:try_start .. :try_end} :catch_all
 
+    :cond_done
+    return-void
+
     :catch_all
-    move-exception v0
+    move-exception v2
 
-    const-string v1, "ReflowAudio"
+    const-string v3, "ReflowAudio"
 
-    const-string v2, "no latency report from Android, keeping the last value"
+    const-string v4, "no latency report from Android, keeping the last value"
 
-    invoke-static {v1, v2, v0}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
+    invoke-static {v3, v4, v2}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
 
-    :cond_end
     return-void
 .end method
 """
@@ -1033,7 +1116,8 @@ def main(root):
     names = {"N": n, "LISTENER": b["LISTENER"], "CAR": ui + b["CAR"] + ";",
              "TXT": ui + b["TXT"] + ";", "PANE": ui + b["PANE"] + ";",
              "BOX": ui + "ag;", "VIEW": ui + "af;",
-             "LO": hexlit(LO), "HI": hexlit(HI), "STEP": hexlit(STEP), "TRIM": hexlit(TRIM)}
+             "LO": hexlit(LO), "HI": hexlit(HI), "STEP": hexlit(STEP), "TRIM": hexlit(TRIM),
+             "LEAD": hexlit(LEAD)}
     todo = []
 
     def helper(name, text):
